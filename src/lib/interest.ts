@@ -1,0 +1,111 @@
+// Interest due, calculated for staff. Definition (daily-balance method):
+//
+//   due(month) = Σ over each day d of the month:  balance_end_of_day(d) × monthly_rate(d) ÷ days_in_month
+//
+// - balance = capital in − capital out, using entries with value date ≤ d.
+//   Interest payouts never change the balance. Reversed entries and their reversals are ignored
+//   entirely (a reversal means the original never happened).
+// - monthly_rate(d) = the client's rate with the latest effective_from ≤ d.
+// - A whole month at a constant balance B and rate r gives exactly B × r.
+// - Rounded once, half-up to the cent, at the end of the month's sum.
+// - If any day has a positive balance but no rate, the month's figure is NOT measured (null → "—").
+// - The current month is computed up to the as-of date and flagged as partial.
+import { D, type Dec } from "./money";
+import { daysInMonth, monthsBetween } from "./dates";
+
+export type LedgerRow = {
+  id: string;
+  entry_type: "capital_in" | "capital_out" | "interest_payout" | "reversal";
+  amount: string;
+  value_date: string; // YYYY-MM-DD
+  interest_month: string | null; // YYYY-MM-01 for payouts
+  reverses_id: string | null;
+  reversed_by_id: string | null;
+};
+export type RateRow = { monthly_rate: string; effective_from: string };
+
+export type MonthInterest = {
+  month: string; // YYYY-MM
+  due: Dec | null; // null = cannot be computed
+  paid: Dec;
+  outstanding: Dec | null;
+  partial: boolean; // true for the month containing the as-of date
+  daysCounted: number;
+  note: string | null;
+};
+
+/** Entries that count: not reversed, and not reversals themselves. */
+export function liveEntries(rows: LedgerRow[]): LedgerRow[] {
+  return rows.filter((r) => r.entry_type !== "reversal" && !r.reversed_by_id);
+}
+
+function rateOn(rates: RateRow[], day: string): Dec | null {
+  let best: RateRow | null = null;
+  for (const r of rates) {
+    if (r.effective_from <= day && (!best || r.effective_from > best.effective_from)) best = r;
+  }
+  return best ? new D(best.monthly_rate) : null;
+}
+
+function balanceAt(live: LedgerRow[], day: string): Dec {
+  let b = new D(0);
+  for (const e of live) {
+    if (e.value_date > day) continue;
+    if (e.entry_type === "capital_in") b = b.plus(e.amount);
+    else if (e.entry_type === "capital_out") b = b.minus(e.amount);
+  }
+  return b;
+}
+
+export function interestForMonth(rows: LedgerRow[], rates: RateRow[], month: string, asOf: string): MonthInterest {
+  const live = liveEntries(rows);
+  const [y, m] = month.split("-").map(Number);
+  const dim = daysInMonth(y, m);
+  const monthEnd = `${month}-${String(dim).padStart(2, "0")}`;
+  const lastDay = asOf < monthEnd ? asOf : monthEnd;
+  const partial = asOf < monthEnd;
+
+  let sum = new D(0);
+  let days = 0;
+  let missingRate = false;
+  for (let d = 1; d <= dim; d++) {
+    const day = `${month}-${String(d).padStart(2, "0")}`;
+    if (day > lastDay) break;
+    days++;
+    const bal = balanceAt(live, day);
+    if (bal.isZero()) continue;
+    const rate = rateOn(rates, day);
+    if (!rate) {
+      missingRate = true;
+      continue;
+    }
+    sum = sum.plus(bal.times(rate).dividedBy(dim));
+  }
+
+  const paid = live
+    .filter((e) => e.entry_type === "interest_payout" && e.interest_month?.slice(0, 7) === month)
+    .reduce((a, e) => a.plus(e.amount), new D(0));
+
+  const due = missingRate ? null : sum.toDecimalPlaces(2, D.ROUND_HALF_UP);
+  return {
+    month,
+    due,
+    paid,
+    outstanding: due ? due.minus(paid) : null,
+    partial,
+    daysCounted: days,
+    note: missingRate ? "No interest rate set for some days with a balance" : null,
+  };
+}
+
+/** One row per month from the first capital entry to the as-of month (most recent first). */
+export function interestSchedule(rows: LedgerRow[], rates: RateRow[], asOf: string): MonthInterest[] {
+  const live = liveEntries(rows);
+  const capitalDates = live.filter((e) => e.entry_type === "capital_in").map((e) => e.value_date).sort();
+  const payoutMonths = live.filter((e) => e.interest_month).map((e) => e.interest_month as string).sort();
+  const first = [capitalDates[0], payoutMonths[0]].filter(Boolean).sort()[0];
+  if (!first) return [];
+  return monthsBetween(first, asOf)
+    .map((mo) => interestForMonth(rows, rates, mo, asOf))
+    .reverse();
+}
