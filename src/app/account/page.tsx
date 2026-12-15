@@ -1,4 +1,4 @@
-import { Card, Shell, Stat, secondaryButtonCls } from "@/components/ui";
+import { Card, Shell, Stat } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import { requireClient } from "@/lib/viewer";
 import { createClient } from "@/lib/supabase/server";
@@ -36,10 +36,7 @@ export default async function AccountPage() {
       </div>
 
       <Card title="Transactions" className="mt-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-slate-500">Capital balance = capital paid in − withdrawals. Interest payouts do not change it.</p>
-          <a href="/statement" className={secondaryButtonCls}>Download statement (CSV)</a>
-        </div>
+        <p className="mb-3 text-xs text-slate-500">Capital balance = capital paid in − withdrawals. Interest payouts do not change it.</p>
         <LedgerTable rows={ledger} />
       </Card>
     </Shell>

@@ -1,17 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getViewer } from "@/lib/viewer";
+import { requireStaff } from "@/lib/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getLedger } from "@/lib/data";
 import { formatDateTime, todayGST } from "@/lib/dates";
 import { csvRow } from "@/lib/csv";
 import { ENTRY_LABEL } from "@/components/ui";
 
-// CSV statement. Clients always get their own; staff pass ?client=<id>.
-// Data is read with the caller's own session, so row-level security applies.
+// CSV statement: STAFF ONLY (owner's decision: clients cannot download statements).
+// Data is read with the caller's own session, so row-level security applies as well.
 export async function GET(request: NextRequest) {
-  const viewer = await getViewer();
-  const requested = request.nextUrl.searchParams.get("client");
-  const clientId = viewer.role === "client" ? viewer.clientId : requested;
+  await requireStaff(); // clients are redirected away and never receive a file
+  const clientId = request.nextUrl.searchParams.get("client");
   if (!clientId || !/^[0-9a-f-]{36}$/i.test(clientId)) return new NextResponse("Not found", { status: 404 });
 
   const sb = await createClient();

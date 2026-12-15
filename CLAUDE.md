@@ -15,6 +15,7 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   shown to staff only. Payouts are still entered by hand; the app never moves money.
 - **Roles:** `admin` (everything, incl. clients, logins, rates), `accountant` (read all clients, add/reverse
   entries), `client` (read own data only).
+- **Statements:** only staff can download the CSV statement. Clients view their page only (owner's decision).
 - **Currency:** USD only for now. **Timezone:** Gulf Standard Time (`Asia/Dubai`, UTC+4).
 
 ## Hard rules
