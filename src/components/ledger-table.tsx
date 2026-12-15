@@ -4,9 +4,9 @@ import type { LedgerViewRow } from "@/lib/data";
 import { ENTRY_LABEL, MoneyTh } from "./ui";
 
 const TONE: Record<string, string> = {
-  capital_in: "border-emerald-700/30 text-emerald-700",
+  capital_in: "border-emerald-700/40 text-emerald-700",
   capital_out: "border-amber-700/40 text-amber-800",
-  interest_payout: "border-indigo-700/30 text-indigo-700",
+  interest_payout: "border-sky-300/40 text-sky-300",
   reversal: "border-slate-300 text-slate-500",
 };
 

@@ -8,44 +8,46 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* House navy */
-  --color-indigo-50: #eef2f7;
-  --color-indigo-100: #dce3ee;
-  --color-indigo-200: #b9c6da;
-  --color-indigo-300: #8ea2c0;
-  --color-indigo-400: #5f7ba2;
-  --color-indigo-500: #3e5c86;
-  --color-indigo-600: #2a4670;
-  --color-indigo-700: #1c355b;
-  --color-indigo-800: #142a4a;
-  --color-indigo-900: #0e1f38;
-  --color-indigo-950: #091428;
+  /*
+   * Dark premium palette. Page code uses these stock scale names; they are re-pointed here:
+   * "slate" runs dark (50, the page) to light (900, body text); "indigo" is ivory for headings and
+   * figures (950) and champagne gold for links and focus (700-800). White stays white (QR codes).
+   */
+  --color-ink: #070b14;        /* header, sign-in panel, footer */
+  --color-surface: #0f1726;    /* panels */
 
-  /* Warm neutral (paper and ink) */
-  --color-slate-50: #f7f6f3;
-  --color-slate-100: #efede8;
-  --color-slate-200: #e2dfd8;
-  --color-slate-300: #ccc8bf;
-  --color-slate-400: #a29d92;
-  --color-slate-500: #77726a;
-  --color-slate-600: #5a564f;
-  --color-slate-700: #403d38;
-  --color-slate-800: #2b2926;
-  --color-slate-900: #1c1b19;
+  --color-slate-50: #0a101c;   /* page */
+  --color-slate-100: #172033;  /* row dividers */
+  --color-slate-200: #1e2a3f;  /* panel borders */
+  --color-slate-300: #2c3a54;  /* input borders */
+  --color-slate-400: #6f7b92;
+  --color-slate-500: #8e99ad;
+  --color-slate-600: #a9b2c3;
+  --color-slate-700: #c4cbd7;
+  --color-slate-800: #dbe0e9;
+  --color-slate-900: #eceff4;  /* body text */
 
-  /* Brass accent, used sparingly for rules */
-  --color-brass-300: #d6c39b;
-  --color-brass-500: #a88b57;
-  --color-brass-700: #7d6638;
+  --color-indigo-50: #141c2c;
+  --color-indigo-200: #5a4c2e;
+  --color-indigo-700: #d4b87c; /* links, focus */
+  --color-indigo-800: #dcc390;
+  --color-indigo-900: #f4efe4;
+  --color-indigo-950: #f4efe4; /* headings and figures: warm ivory */
 
-  /* Muted status colours */
-  --color-emerald-50: #eef4f0;
-  --color-emerald-700: #2f6b4f;
-  --color-amber-50: #f7f1e4;
-  --color-amber-700: #8a6a2f;
-  --color-amber-800: #6f5524;
-  --color-red-50: #f8eded;
-  --color-red-700: #9b2c2c;
+  /* Champagne gold */
+  --color-brass-300: #e7d5a6;
+  --color-brass-500: #c9a96a;
+  --color-brass-700: #c9a96a;
+
+  /* Status colours, tuned for a dark background */
+  --color-emerald-50: #0f251c;
+  --color-emerald-700: #7fc6a2;
+  --color-amber-50: #29210f;
+  --color-amber-700: #e4b866;
+  --color-amber-800: #e9c47e;
+  --color-red-50: #2b1518;
+  --color-red-700: #f19291;
+  --color-sky-300: #9cc2ea;
 
   /* Squarer corners, no drop shadows */
   --radius-sm: 2px;
@@ -53,6 +55,13 @@
   --radius-lg: 3px;
   --radius-xl: 3px;
   --shadow-sm: 0 0 #0000;
+}
+
+html {
+  color-scheme: dark;
+}
+::selection {
+  background: rgb(201 169 106 / 0.35);
 }
 
 .num {

@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`h-full antialiased ${inter.variable}`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <div className="flex-1">{children}</div>
-        <footer className="border-t border-slate-200 bg-white">
+        <footer className="border-t border-slate-200 bg-ink">
           <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6 text-xs text-slate-500 sm:grid-cols-[auto_1fr] sm:gap-10 sm:px-6">
             <Brand size="sm" />
             <div className="space-y-1.5">

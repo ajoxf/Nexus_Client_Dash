@@ -37,7 +37,7 @@ export function InterestTable({ schedule, currency, today }: { schedule: MonthIn
         </table>
       </div>
       <p className="mt-3 text-xs text-slate-500">
-        Interest due = for each day, capital balance × monthly rate ÷ days in the month, added up and rounded to the cent.
+        Interest due = for each day, capital balance × monthly rate (an annual rate ÷ 12) ÷ days in the month, added up and rounded to the cent.
         A full month at a steady balance gives exactly the monthly rate. No interest accrues on a zero or negative balance.
       </p>
     </>
