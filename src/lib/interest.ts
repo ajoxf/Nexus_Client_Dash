@@ -23,7 +23,15 @@ export type LedgerRow = {
   reverses_id: string | null;
   reversed_by_id: string | null;
 };
-export type RateRow = { monthly_rate: string; effective_from: string };
+/** A rate is stored per month or per annum (exactly one is set). Annual rates are simple: ÷ 12 per month. */
+export type RateRow = { monthly_rate: string | null; annual_rate?: string | null; effective_from: string };
+
+/** The monthly rate a row stands for: the monthly rate, or the annual rate ÷ 12 (exact, not rounded). */
+export function monthlyRateOf(r: Pick<RateRow, "monthly_rate" | "annual_rate">): Dec {
+  if (r.monthly_rate !== null && r.monthly_rate !== undefined) return new D(r.monthly_rate);
+  if (r.annual_rate !== null && r.annual_rate !== undefined) return new D(r.annual_rate).dividedBy(12);
+  throw new Error("rate row has no rate");
+}
 
 export type MonthInterest = {
   month: string; // YYYY-MM
@@ -45,7 +53,7 @@ function rateOn(rates: RateRow[], day: string): Dec | null {
   for (const r of rates) {
     if (r.effective_from <= day && (!best || r.effective_from > best.effective_from)) best = r;
   }
-  return best ? new D(best.monthly_rate) : null;
+  return best ? monthlyRateOf(best) : null;
 }
 
 function balanceAt(live: LedgerRow[], day: string): Dec {

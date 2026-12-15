@@ -14,7 +14,10 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   There is **no balance limit**: withdrawals may exceed the balance; the ledger just records them.
 - **Interest due** is calculated by the app from a monthly rate the admin sets per client (default 1%):
   daily balance × rate ÷ days in month, a deposit counting from its own value date; zero or negative balance
-  earns nothing. Clients see their own rate and interest due/paid/outstanding. Payouts are entered by hand;
+  earns nothing. Clients see their own rate and interest due/paid/outstanding.
+  Rates are shown and entered **per annum** (default) or **per month**, chosen by the admin in Settings
+  (`app_settings.rate_basis`). Simple, not compounded: 12% p.a. = 1% p.m. A rate is stored exactly as entered
+  (`monthly_rate` or `annual_rate`); an annual rate counts as ÷ 12 per month. Payouts are entered by hand;
   the app never moves money.
 - **Roles:** `admin` (everything, incl. clients, logins, rates), `accountant` (read all clients, add/reverse
   entries), `client` (read own data only).

@@ -7,6 +7,7 @@ export function friendlyDbError(message: string | undefined | null): string {
   if (/ledger_entries_reverses_id_key|duplicate key.*reverses/.test(m)) return "That entry has already been reversed.";
   if (/interest_rates_client_id_effective_from_key/.test(m)) return "A rate already starts on that date. Choose another date.";
   if (/payout_has_month|month_is_first_day/.test(m)) return "Choose the month this interest payout is for.";
+  if (/annual_rate/.test(m)) return "The annual rate must be between 0% and 120%.";
   if (/monthly_rate/.test(m)) return "The monthly rate must be between 0% and 10%.";
   if (/row-level security|permission denied/.test(m)) return "You do not have permission to do that.";
   return "Something went wrong. Nothing was saved. Please try again.";

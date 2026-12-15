@@ -1,6 +1,24 @@
 import { describe, expect, test } from "vitest";
-import { formatMoney, formatRate, parseAmount } from "@/lib/money";
+import { formatAmount, formatMoney, formatRate, parseAmount, parseRatePercent, sharedCurrency } from "@/lib/money";
 import { formatDate, formatDateTime, formatMonth, isValidTimezone, monthsBetween, todayIn, tzLabel, tzOffset } from "@/lib/dates";
+
+describe("amounts under a currency heading", () => {
+  test("no code, grouped, two decimals, exact rounding", () => {
+    expect(formatAmount("100000")).toBe("100,000.00");
+    expect(formatAmount("2833.335")).toBe("2,833.34");
+    expect(formatAmount("-20.5")).toBe("−20.50");
+    expect(formatAmount("0")).toBe("0.00");
+  });
+  test("unmeasured is a dash, not 0.00", () => {
+    expect(formatAmount(null)).toBe("—");
+    expect(formatAmount(undefined)).toBe("—");
+  });
+  test("heading currency only when every row shares it", () => {
+    expect(sharedCurrency(["USD", "USD"])).toBe("USD");
+    expect(sharedCurrency(["USD", "EUR"])).toBeNull();
+    expect(sharedCurrency([])).toBeNull();
+  });
+});
 
 describe("money", () => {
   test("formats with currency and thousands separators", () => {
@@ -26,9 +44,9 @@ describe("money", () => {
     expect(parseAmount("1e5")).toBeNull();
   });
   test("rate", () => {
-    expect(formatRate("0.01")).toBe("1.00%");
-    expect(formatRate("0.0125")).toBe("1.25%");
-    expect(formatRate(null)).toBe("—");
+    expect(formatRate({ monthly_rate: "0.01" }, "monthly")).toBe("1.00% p.m.");
+    expect(formatRate({ monthly_rate: "0.0125" }, "monthly")).toBe("1.25% p.m.");
+    expect(formatRate(null, "annual")).toBe("—");
   });
 });
 
@@ -69,5 +87,29 @@ describe("csv", () => {
     expect(csvCell("a,b")).toBe('"a,b"');
     expect(csvCell("100000.00")).toBe("100000.00");
     expect(csvCell(null)).toBe("");
+  });
+});
+
+describe("rates per month or per annum (simple, 12 months)", () => {
+  test("1% p.m. shows as 12.00% p.a., and back", () => {
+    expect(formatRate({ monthly_rate: "0.010000", annual_rate: null }, "annual")).toBe("12.00% p.a.");
+    expect(formatRate({ monthly_rate: null, annual_rate: "0.120000" }, "monthly")).toBe("1.00% p.m.");
+    expect(formatRate({ monthly_rate: null, annual_rate: "0.120000" }, "annual")).toBe("12.00% p.a.");
+  });
+  test("an annual rate is kept exactly; the monthly view shows up to 4 decimals", () => {
+    expect(formatRate({ monthly_rate: null, annual_rate: "0.100000" }, "annual")).toBe("10.00% p.a.");
+    expect(formatRate({ monthly_rate: null, annual_rate: "0.100000" }, "monthly")).toBe("0.8333% p.m.");
+  });
+  test("a row with no rate is a dash", () => {
+    expect(formatRate({ monthly_rate: null, annual_rate: null }, "annual")).toBe("—");
+  });
+  test("typed percentages are parsed on the chosen basis, with its own limit", () => {
+    expect(parseRatePercent("12", "annual")).toBe("0.120000");
+    expect(parseRatePercent("12%", "annual")).toBe("0.120000");
+    expect(parseRatePercent("120", "annual")).toBe("1.200000");
+    expect(parseRatePercent("121", "annual")).toBeNull();
+    expect(parseRatePercent("1", "monthly")).toBe("0.010000");
+    expect(parseRatePercent("12", "monthly")).toBeNull();
+    expect(parseRatePercent("abc", "annual")).toBeNull();
   });
 });

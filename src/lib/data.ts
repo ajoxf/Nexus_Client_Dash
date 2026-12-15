@@ -82,17 +82,17 @@ export async function listAllLedger(sb: SB): Promise<LedgerViewRow[]> {
 
 export async function getRates(sb: SB, clientId: string): Promise<(RateRow & { id: string; created_at: string })[]> {
   return check(
-    await sb.from("interest_rates").select("id, monthly_rate::text, effective_from, created_at").eq("client_id", clientId)
+    await sb.from("interest_rates").select("id, monthly_rate::text, annual_rate::text, effective_from, created_at").eq("client_id", clientId)
       .order("effective_from", { ascending: false }),
   );
 }
 
 export async function listAllRates(sb: SB): Promise<(RateRow & { client_id: string })[]> {
-  return check(await sb.from("interest_rates").select("client_id, monthly_rate::text, effective_from"));
+  return check(await sb.from("interest_rates").select("client_id, monthly_rate::text, annual_rate::text, effective_from"));
 }
 
 /** Rate in force on a date (latest effective_from on or before it), or null. */
-export function rateOn(rates: RateRow[], day: string): string | null {
+export function rateOn<R extends RateRow>(rates: R[], day: string): R | null {
   const r = rates.filter((x) => x.effective_from <= day).sort((a, b) => (a.effective_from < b.effective_from ? 1 : -1))[0];
-  return r ? r.monthly_rate : null;
+  return r ?? null;
 }

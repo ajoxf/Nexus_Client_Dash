@@ -33,9 +33,9 @@ export default async function AuditPage() {
             <thead>
               <tr className="border-b border-slate-200 text-left label text-slate-500">
                 <th className="px-4 py-2 font-medium sm:pl-0">When</th>
-                <th className="px-2 py-2 font-medium">Who</th>
-                <th className="px-2 py-2 font-medium">What</th>
-                <th className="px-2 py-2 font-medium">Reference</th>
+                <th className="px-2 py-2">Who</th>
+                <th className="px-2 py-2">What</th>
+                <th className="px-2 py-2">Reference</th>
               </tr>
             </thead>
             <tbody>

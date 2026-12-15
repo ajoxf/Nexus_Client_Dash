@@ -6,20 +6,22 @@ import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireAdmin, requireStaff } from "@/lib/viewer";
 import { friendlyDbError } from "@/lib/errors";
-import { D, parseAmount } from "@/lib/money";
+import { parseAmount, parseRatePercent, type RateBasis } from "@/lib/money";
 import { isValidTimezone, todayIn } from "@/lib/dates";
-import { getTimezone } from "@/lib/settings";
+import { getRateBasis, getTimezone } from "@/lib/settings";
 import type { FormState } from "@/components/forms";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
-function parseRatePercent(input: string): string | null {
-  const s = input.replace("%", "").trim();
-  if (!/^\d{1,2}(\.\d{1,4})?$/.test(s)) return null;
-  const r = new D(s).dividedBy(100);
-  return r.gte(0) && r.lte(0.1) ? r.toFixed(6) : null;
+/** The rate column to write for the configured basis, and the message for an out-of-range entry. */
+async function rateInput(fd: FormData) {
+  const basis = await getRateBasis();
+  const rate = parseRatePercent(str(fd, "rate"), basis);
+  const column = basis === "annual" ? "annual_rate" : "monthly_rate";
+  const help = basis === "annual" ? "Enter an annual rate between 0% and 120%, e.g. 12." : "Enter a monthly rate between 0% and 10%, e.g. 1.";
+  return { rate, column, help } as const;
 }
 
 async function audit(actor: string, action: string, rowId: string | null, details: Record<string, unknown> = {}) {
@@ -29,15 +31,15 @@ async function audit(actor: string, action: string, rowId: string | null, detail
 export async function createClientAccount(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const name = str(fd, "display_name");
-  const rate = parseRatePercent(str(fd, "rate"));
+  const { rate, column, help } = await rateInput(fd);
   const from = str(fd, "effective_from");
   if (!name || name.length > 200) return { error: "Enter the client's name (up to 200 characters)." };
-  if (rate === null) return { error: "Enter a monthly rate between 0% and 10%, e.g. 1." };
+  if (rate === null) return { error: help };
   if (!ISO_DATE.test(from)) return { error: "Choose the date the rate starts." };
   const sb = await createClient();
   const { data, error } = await sb.from("clients").insert({ display_name: name }).select("id").single();
   if (error || !data) return { error: friendlyDbError(error?.message) };
-  const r = await sb.from("interest_rates").insert({ client_id: data.id, monthly_rate: rate, effective_from: from });
+  const r = await sb.from("interest_rates").insert({ client_id: data.id, [column]: rate, effective_from: from });
   if (r.error) return { error: friendlyDbError(r.error.message) };
   redirect(`/admin/clients/${data.id}`);
 }
@@ -94,13 +96,13 @@ export async function reverseEntry(_: FormState, fd: FormData): Promise<FormStat
 export async function setRate(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const clientId = str(fd, "client_id");
-  const rate = parseRatePercent(str(fd, "rate"));
+  const { rate, column, help } = await rateInput(fd);
   const from = str(fd, "effective_from");
   if (!UUID.test(clientId)) return { error: "Unknown client." };
-  if (rate === null) return { error: "Enter a monthly rate between 0% and 10%, e.g. 1." };
+  if (rate === null) return { error: help };
   if (!ISO_DATE.test(from)) return { error: "Choose the date the rate starts." };
   const sb = await createClient();
-  const { error } = await sb.from("interest_rates").insert({ client_id: clientId, monthly_rate: rate, effective_from: from });
+  const { error } = await sb.from("interest_rates").insert({ client_id: clientId, [column]: rate, effective_from: from });
   if (error) return { error: friendlyDbError(error.message) };
   revalidatePath(`/admin/clients/${clientId}`);
   return { ok: "Rate saved." };
@@ -188,4 +190,15 @@ export async function setTimezone(_: FormState, fd: FormData): Promise<FormState
   if (error) return { error: friendlyDbError(error.message) };
   revalidatePath("/", "layout");
   return { ok: "Timezone saved. All pages now show times in this timezone." };
+}
+
+export async function setRateBasis(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const basis = str(fd, "rate_basis") as RateBasis;
+  if (basis !== "monthly" && basis !== "annual") return { error: "Choose per month or per annum." };
+  const sb = await createClient();
+  const { error } = await sb.from("app_settings").update({ rate_basis: basis }).eq("id", true);
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: basis === "annual" ? "Rates are now shown and entered per annum." : "Rates are now shown and entered per month." };
 }

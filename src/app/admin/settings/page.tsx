@@ -1,14 +1,14 @@
 import { Card, PageHeader, Shell, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { requireAdmin } from "@/lib/viewer";
-import { getTimezone } from "@/lib/settings";
+import { getRateBasis, getTimezone } from "@/lib/settings";
 import { formatDateTime, todayIn, formatDate, tzOffset } from "@/lib/dates";
-import { setTimezone } from "../actions";
+import { setRateBasis, setTimezone } from "../actions";
 import { roleLabel, staffNav } from "../nav";
 
 export default async function SettingsPage() {
   const viewer = await requireAdmin();
-  const tz = await getTimezone();
+  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
   const zones = Intl.supportedValuesOf("timeZone");
   const now = new Date();
   return (
@@ -29,6 +29,23 @@ export default async function SettingsPage() {
             </select>
           </div>
           <div><SubmitButton>Save timezone</SubmitButton></div>
+        </ActionForm>
+      </Card>
+
+      <Card title="Interest rates" className="mt-8 max-w-xl">
+        <p className="mb-4 text-sm text-slate-600">
+          How rates are shown to staff and clients, and how new rates are entered. Annual rates are simple, not
+          compounded: 12% p.a. is the same as 1% p.m. Interest is still calculated on the daily balance.
+        </p>
+        <ActionForm action={setRateBasis} confirmText="Change how rates are shown for everyone?" className="flex flex-col gap-3">
+          <div>
+            <label htmlFor="rate_basis" className={labelCls}>Show rates</label>
+            <select id="rate_basis" name="rate_basis" defaultValue={basis} className={inputCls}>
+              <option value="annual">Per annum (p.a.), e.g. 12% p.a.</option>
+              <option value="monthly">Per month (p.m.), e.g. 1% p.m.</option>
+            </select>
+          </div>
+          <div><SubmitButton>Save</SubmitButton></div>
         </ActionForm>
       </Card>
     </Shell>

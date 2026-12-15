@@ -3,13 +3,14 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { DateInput } from "@/components/date-input";
 import { requireAdmin } from "@/lib/viewer";
 import { todayIn } from "@/lib/dates";
-import { getTimezone } from "@/lib/settings";
+import { getRateBasis, getTimezone } from "@/lib/settings";
+import { RATE_SUFFIX } from "@/lib/money";
 import { createClientAccount } from "../actions";
 import { roleLabel, staffNav } from "../nav";
 
 export default async function NewClientPage() {
   const viewer = await requireAdmin();
-  const tz = await getTimezone();
+  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
       <PageHeader eyebrow="Clients" title="Add client" />
@@ -22,8 +23,8 @@ export default async function NewClientPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="rate" className={labelCls}>Monthly interest rate (%)</label>
-              <input id="rate" name="rate" defaultValue="1" inputMode="decimal" required className={inputCls} />
+              <label htmlFor="rate" className={labelCls}>Interest rate (% {RATE_SUFFIX[basis]})</label>
+              <input id="rate" name="rate" defaultValue={basis === "annual" ? "12" : "1"} inputMode="decimal" required className={inputCls} />
             </div>
             <div>
               <label htmlFor="effective_from" className={labelCls}>Rate applies from</label>

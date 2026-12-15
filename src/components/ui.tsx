@@ -42,7 +42,7 @@ export function PageHeader({ eyebrow, title, asOf, actions, badge }: {
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
       <div>
         {eyebrow && <div className="mb-1.5 label text-brass-700">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold text-indigo-950 sm:text-3xl">
+        <h1 className="text-2xl font-semibold text-indigo-950">
           {title}
           {badge}
         </h1>
@@ -103,7 +103,7 @@ export function Stat({ label, value, sub, emphasis = false, className = "" }: { 
   return (
     <div className={`bg-white px-5 py-5 ${emphasis ? "border-l-[3px] border-l-indigo-800" : ""} ${className}`}>
       <div className="label text-slate-500">{label}</div>
-      <div className={`num mt-2 whitespace-nowrap text-indigo-950 ${emphasis ? "text-[1.75rem] font-semibold leading-tight" : "text-xl font-semibold"}`}>{value}</div>
+      <div className={`num mt-2 whitespace-nowrap text-indigo-950 text-2xl font-semibold leading-tight`}>{value}</div>
       {sub && <div className="mt-1.5 text-xs text-slate-500">{sub}</div>}
     </div>
   );
@@ -114,6 +114,16 @@ export function Badge({ children, tone = "neutral" }: { children: React.ReactNod
     <span className={`ml-3 inline-block border px-2 py-0.5 align-middle font-sans label ${tone === "muted" ? "border-slate-300 text-slate-500" : "border-indigo-200 text-indigo-700"}`}>
       {children}
     </span>
+  );
+}
+
+/** Column heading for amounts: the name, with its currency on a second line, so rows show plain figures. */
+export function MoneyTh({ children, currency, className = "" }: { children: React.ReactNode; currency: string | null; className?: string }) {
+  return (
+    <th className={`whitespace-nowrap px-2 py-2 text-right ${className}`}>
+      {children}
+      {currency && <span className="block text-slate-400">{currency}</span>}
+    </th>
   );
 }
 

@@ -158,6 +158,20 @@ describe("staff-only and admin-only data", () => {
       expect((await act(db, as.admin, sql, [ids.clientA])).error).toBeNull();
     }));
 
+  test("a rate may be entered per annum (admin only); exactly one basis per rate", () =>
+    withRollback(async (db) => {
+      await seed(db);
+      const pa = "insert into public.interest_rates (client_id, annual_rate, effective_from) values ($1, 0.12, '2026-12-02')";
+      expect((await act(db, as.accountant, pa, [ids.clientA])).error).toMatch(/row-level security/);
+      expect((await act(db, as.admin, pa, [ids.clientA])).error).toBeNull();
+      const both = "insert into public.interest_rates (client_id, monthly_rate, annual_rate, effective_from) values ($1, 0.01, 0.12, '2026-12-03')";
+      expect((await act(db, as.admin, both, [ids.clientA])).error).toMatch(/rate_has_one_basis/);
+      const none = "insert into public.interest_rates (client_id, effective_from) values ($1, '2026-12-04')";
+      expect((await act(db, as.admin, none, [ids.clientA])).error).toMatch(/rate_has_one_basis/);
+      const tooHigh = "insert into public.interest_rates (client_id, annual_rate, effective_from) values ($1, 1.5, '2026-12-05')";
+      expect((await act(db, as.admin, tooHigh, [ids.clientA])).error).toMatch(/annual_rate/);
+    }));
+
   test("audit log: admin only", () =>
     withRollback(async (db) => {
       await seed(db);
@@ -206,6 +220,17 @@ describe("settings (timezone)", () => {
       expect((await act(db, as.clientA, upd)).rows).toHaveLength(0);
       expect((await act(db, as.accountant, upd)).rows).toHaveLength(0);
       expect((await act(db, as.admin, upd)).rows).toEqual([{ timezone: "Asia/Singapore" }]);
+    }));
+
+  test("rate display basis: anyone can read it (default per annum); only the admin can change it", () =>
+    withRollback(async (db) => {
+      await seed(db);
+      expect((await act(db, as.clientA, "select rate_basis from public.app_settings")).rows).toEqual([{ rate_basis: "annual" }]);
+      const upd = "update public.app_settings set rate_basis = 'monthly' returning rate_basis";
+      expect((await act(db, as.clientA, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.accountant, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.admin, upd)).rows).toEqual([{ rate_basis: "monthly" }]);
+      expect((await act(db, as.admin, "update public.app_settings set rate_basis = 'weekly'")).error).toMatch(/rate_basis/);
     }));
 
   test("an unknown timezone is refused; settings cannot be deleted", () =>

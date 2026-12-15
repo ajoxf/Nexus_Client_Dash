@@ -6,13 +6,13 @@ import { InterestTable } from "@/components/interest-table";
 import { DateInput } from "@/components/date-input";
 import { LoginRow } from "@/components/login-panel";
 import { requireStaff } from "@/lib/viewer";
-import { getTimezone } from "@/lib/settings";
+import { getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { getLogins } from "@/lib/logins";
 import { interestSchedule } from "@/lib/interest";
 import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
-import { formatMoney, formatRate } from "@/lib/money";
+import { RATE_SUFFIX, formatAmount, formatRate } from "@/lib/money";
 import { addEntry, inviteClientLogin, reverseEntry, setClientActive, setRate } from "../../actions";
 import { roleLabel, staffNav } from "../../nav";
 
@@ -20,7 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireStaff();
-  const tz = await getTimezone();
+  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const sb = await createClient();
@@ -53,11 +53,11 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
       />
 
       <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
-        <Stat emphasis label="Capital balance" value={formatMoney(balance?.balance, cur)}
+        <Stat emphasis label={`Capital balance (${cur ?? "USD"})`} value={formatAmount(balance?.balance)}
           sub={balance?.last_entry_date ? `Latest movement ${formatDate(balance.last_entry_date)}` : "No movements yet"} />
-        <Stat label="Total paid in" value={formatMoney(balance?.capital_in_total, cur)} />
-        <Stat label="Total withdrawn" value={formatMoney(balance?.capital_out_total, cur)} />
-        <Stat label="Interest paid" value={formatMoney(balance?.interest_paid_total, cur)} sub="Total to date" />
+        <Stat label={`Total paid in (${cur ?? "USD"})`} value={formatAmount(balance?.capital_in_total)} />
+        <Stat label={`Total withdrawn (${cur ?? "USD"})`} value={formatAmount(balance?.capital_out_total)} />
+        <Stat label={`Interest paid (${cur ?? "USD"})`} value={formatAmount(balance?.interest_paid_total)} sub="Total to date" />
       </StatGrid>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-5">
@@ -97,13 +97,13 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           </ActionForm>
         </Card>
 
-        <Card title="Monthly interest rate" className="lg:col-span-2">
+        <Card title="Interest rate" className="lg:col-span-2">
           <p className="text-sm">
-            Now: <span className="num text-2xl font-semibold text-indigo-950">{formatRate(rateOn(rates, today))}</span> per month
+            Now: <span className="num text-2xl font-semibold text-indigo-950">{formatRate(rateOn(rates, today), basis)}</span>
           </p>
           <ul className="mt-2 space-y-1 text-sm text-slate-600">
             {rates.map((r) => (
-              <li key={r.id} className="num">{formatRate(r.monthly_rate)} from {formatDate(r.effective_from)}</li>
+              <li key={r.id} className="num">{formatRate(r, basis)} from {formatDate(r.effective_from)}</li>
             ))}
             {rates.length === 0 && <li>No rate set. Interest due cannot be calculated.</li>}
           </ul>
@@ -111,8 +111,8 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
             <ActionForm action={setRate} resetOnSuccess className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
               <input type="hidden" name="client_id" value={id} />
               <div>
-                <label htmlFor="rate" className={labelCls}>New rate (%)</label>
-                <input id="rate" name="rate" inputMode="decimal" placeholder="1" required className={inputCls} />
+                <label htmlFor="rate" className={labelCls}>New rate (% {RATE_SUFFIX[basis]})</label>
+                <input id="rate" name="rate" inputMode="decimal" placeholder={basis === "annual" ? "12" : "1"} required className={inputCls} />
               </div>
               <div>
                 <label htmlFor="effective_from" className={labelCls}>From</label>

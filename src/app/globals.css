@@ -64,17 +64,19 @@
  * form labels, tags) uses this one style, so they all look alike.
  */
 @utility label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 thead th {
-  font-size: 0.6875rem;
+  vertical-align: bottom;
+  white-space: nowrap;
+  font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 thead tr {

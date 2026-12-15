@@ -1,17 +1,17 @@
 import { Card, PageHeader, Shell, Stat, StatGrid } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import { requireClient } from "@/lib/viewer";
-import { getTimezone } from "@/lib/settings";
+import { getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { interestSchedule } from "@/lib/interest";
 import { InterestTable } from "@/components/interest-table";
 import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
-import { formatMoney, formatRate } from "@/lib/money";
+import { formatAmount, formatRate } from "@/lib/money";
 
 export default async function AccountPage() {
   const viewer = await requireClient();
-  const tz = await getTimezone();
+  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
   const sb = await createClient();
   const clientId = viewer.clientId!;
   const [client, balance, ledger, rates] = await Promise.all([
@@ -31,19 +31,19 @@ export default async function AccountPage() {
         <Stat
           emphasis
           className="sm:col-span-2 lg:col-span-1"
-          label="Capital balance"
-          value={formatMoney(balance?.balance, cur)}
+          label={`Capital balance (${cur ?? "USD"})`}
+          value={formatAmount(balance?.balance)}
           sub={balance?.last_entry_date ? `Latest movement ${formatDate(balance.last_entry_date)}` : "No movements yet"}
         />
-        <Stat label="Total paid in" value={formatMoney(balance?.capital_in_total, cur)} />
-        <Stat label="Total withdrawn" value={formatMoney(balance?.capital_out_total, cur)} />
-        <Stat label="Interest paid to you" value={formatMoney(balance?.interest_paid_total, cur)} sub="Total to date" />
+        <Stat label={`Total paid in (${cur ?? "USD"})`} value={formatAmount(balance?.capital_in_total)} />
+        <Stat label={`Total withdrawn (${cur ?? "USD"})`} value={formatAmount(balance?.capital_out_total)} />
+        <Stat label={`Interest paid to you (${cur ?? "USD"})`} value={formatAmount(balance?.interest_paid_total)} sub="Total to date" />
       </StatGrid>
 
       <StatGrid className="mt-4 sm:grid-cols-2">
-        <Stat label="Your interest rate" value={`${formatRate(rateOn(rates, today))} per month`}
+        <Stat label="Your interest rate" value={formatRate(rateOn(rates, today), basis)}
           sub={rates.length > 1 ? `Since ${formatDate(rates.find((r) => r.effective_from <= today)?.effective_from)}` : undefined} />
-        <Stat label="Interest built up this month" value={formatMoney(thisMonth?.due ?? null, cur)}
+        <Stat label={`Interest built up this month (${cur ?? "USD"})`} value={formatAmount(thisMonth?.due ?? null)}
           sub={thisMonth ? `To ${formatDate(today)}; paid after the month ends` : undefined} />
       </StatGrid>
 

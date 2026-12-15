@@ -1,7 +1,7 @@
 import { formatDate, formatMonth } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
+import { formatAmount, formatMoney, sharedCurrency } from "@/lib/money";
 import type { LedgerViewRow } from "@/lib/data";
-import { ENTRY_LABEL } from "./ui";
+import { ENTRY_LABEL, MoneyTh } from "./ui";
 
 const TONE: Record<string, string> = {
   capital_in: "border-emerald-700/30 text-emerald-700",
@@ -13,6 +13,9 @@ const TONE: Record<string, string> = {
 export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode }) {
   if (rows.length === 0) return <p className="text-sm text-slate-500">No entries yet.</p>;
   const byId = new Map(rows.map((r) => [r.id, r]));
+  // Currency goes in the heading when every row shares it; otherwise each amount carries its own code.
+  const cur = sharedCurrency(rows.map((r) => r.currency));
+  const amount = (r: LedgerViewRow) => (cur ? formatAmount(r.amount) : formatMoney(r.amount, r.currency));
   const details = (r: LedgerViewRow) => {
     const original = r.reverses_id ? byId.get(r.reverses_id) : undefined;
     return (
@@ -34,7 +37,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
         <li key={r.id} className="py-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className={`inline-block border px-1.5 py-0.5 label ${TONE[r.entry_type]}`}>{ENTRY_LABEL[r.entry_type]}</span>
-            <span className={`num whitespace-nowrap font-medium ${r.reversed_by_id ? "text-slate-400 line-through" : ""}`}>{formatMoney(r.amount, r.currency)}</span>
+            <span className={`num whitespace-nowrap font-medium ${r.reversed_by_id ? "text-slate-400 line-through" : ""}`}>{cur ? `${cur} ` : ""}{formatAmount(r.amount)}</span>
           </div>
           <div className="mt-1 text-sm text-slate-600">{formatDate(r.value_date)}</div>
           <div className="text-sm text-slate-600">{details(r)}</div>
@@ -46,10 +49,10 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
       <table className="w-full min-w-[560px] text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-left label text-slate-500">
-            <th className="py-2 pr-2 font-medium">Date</th>
-            <th className="px-2 py-2 font-medium">Type</th>
-            <th className="px-2 py-2 text-right font-medium">Amount</th>
-            <th className="px-2 py-2 font-medium">Details</th>
+            <th className="py-2 pr-2">Date</th>
+            <th className="px-2 py-2">Type</th>
+            <MoneyTh currency={cur}>Amount</MoneyTh>
+            <th className="px-2 py-2">Details</th>
             {action && <th className="px-2 py-2" />}
           </tr>
         </thead>
@@ -65,7 +68,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
                   </span>
                 </td>
                 <td className={`num whitespace-nowrap px-2 py-2 text-right ${reversed ? "text-slate-400 line-through" : ""}`}>
-                  {formatMoney(r.amount, r.currency)}
+                  {amount(r)}
                 </td>
                 <td className="px-2 py-2 text-slate-600">{details(r)}</td>
                 {action && <td className="px-2 py-2 text-right">{action(r)}</td>}

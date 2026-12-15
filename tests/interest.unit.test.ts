@@ -130,3 +130,20 @@ describe("schedule", () => {
     expect(interestSchedule([], onePct, "2026-12-15")).toEqual([]);
   });
 });
+
+describe("annual rates (simple: ÷ 12 per month)", () => {
+  const twelvePa: RateRow[] = [{ monthly_rate: null, annual_rate: "0.120000", effective_from: "2026-01-01" }];
+  test("12% p.a. gives exactly the same interest as 1% p.m.", () => {
+    const entries = [e("capital_in", "100000.00", "2026-10-20"), e("capital_in", "50000.00", "2026-11-16")];
+    for (const month of ["2026-10", "2026-11"]) {
+      expect(s(interestForMonth(entries, twelvePa, month, "2026-12-15").due)).toBe(
+        s(interestForMonth(entries, onePct, month, "2026-12-15").due),
+      );
+    }
+  });
+  test("10% p.a. on 100,000 for a full month = 833.33 (rounded once, at month end)", () => {
+    const tenPa: RateRow[] = [{ monthly_rate: null, annual_rate: "0.100000", effective_from: "2026-01-01" }];
+    const r = interestForMonth([e("capital_in", "100000.00", "2026-10-20")], tenPa, "2026-11", "2026-12-15");
+    expect(s(r.due)).toBe("833.33");
+  });
+});
