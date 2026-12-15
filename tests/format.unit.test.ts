@@ -48,3 +48,14 @@ describe("dates", () => {
     expect(monthsBetween("2026-11-20", "2027-02-01")).toEqual(["2026-11", "2026-12", "2027-01", "2027-02"]);
   });
 });
+
+import { csvCell } from "@/lib/csv";
+describe("csv", () => {
+  test("neutralises spreadsheet formulas and quotes separators", () => {
+    expect(csvCell("=HYPERLINK(\"x\")")).toBe("\"'=HYPERLINK(\"\"x\"\")\"");
+    expect(csvCell("+1")).toBe("'+1");
+    expect(csvCell("a,b")).toBe('"a,b"');
+    expect(csvCell("100000.00")).toBe("100000.00");
+    expect(csvCell(null)).toBe("");
+  });
+});

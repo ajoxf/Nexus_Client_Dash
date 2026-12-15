@@ -3,6 +3,7 @@
 //   /rest/v1/*  -> PostgREST (database API)  on 127.0.0.1:54331
 // Logs method, route prefix and status only: never headers, bodies or query strings.
 import http from "node:http";
+import { readFileSync } from "node:fs";
 
 const routes = [
   ["/auth/v1", 9999],
@@ -21,6 +22,12 @@ http
     if (req.method === "OPTIONS") {
       res.writeHead(204, cors);
       return res.end();
+    }
+    // Email templates for the local auth server (served only on this local gateway).
+    const tpl = /^\/templates\/(invite|recovery)\.html$/.exec(req.url);
+    if (tpl) {
+      res.writeHead(200, { "content-type": "text/html" });
+      return res.end(readFileSync(new URL(`../../supabase/templates/${tpl[1]}.html`, import.meta.url)));
     }
     const match = routes.find(([prefix]) => req.url.startsWith(prefix + "/") || req.url === prefix);
     if (!match) {

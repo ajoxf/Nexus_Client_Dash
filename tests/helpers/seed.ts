@@ -16,12 +16,12 @@ export const ids = {
 
 export async function seed(db: Client) {
   const users: [string, string][] = [
-    [ids.admin, "fake-admin@example.invalid"],
-    [ids.accountant, "fake-accountant@example.invalid"],
-    [ids.userA, "fake-client-a@example.invalid"],
-    [ids.userB, "fake-client-b@example.invalid"],
-    [ids.userC, "fake-client-c@example.invalid"],
-    [ids.stranger, "fake-no-profile@example.invalid"],
+    [ids.admin, "fake-dbtest-admin@example.invalid"],
+    [ids.accountant, "fake-dbtest-accountant@example.invalid"],
+    [ids.userA, "fake-dbtest-client-a@example.invalid"],
+    [ids.userB, "fake-dbtest-client-b@example.invalid"],
+    [ids.userC, "fake-dbtest-client-c@example.invalid"],
+    [ids.stranger, "fake-dbtest-no-profile@example.invalid"],
   ];
   for (const [id, email] of users) {
     await su(db, "insert into auth.users (id, email, aud, role) values ($1, $2, 'authenticated', 'authenticated')", [id, email]);

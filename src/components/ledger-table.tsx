@@ -1,0 +1,80 @@
+import { formatDate, formatMonth } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
+import type { LedgerViewRow } from "@/lib/data";
+import { ENTRY_LABEL } from "./ui";
+
+const TONE: Record<string, string> = {
+  capital_in: "bg-emerald-50 text-emerald-700",
+  capital_out: "bg-amber-50 text-amber-800",
+  interest_payout: "bg-indigo-50 text-indigo-700",
+  reversal: "bg-slate-100 text-slate-600",
+};
+
+export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode }) {
+  if (rows.length === 0) return <p className="text-sm text-slate-500">No entries yet.</p>;
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const details = (r: LedgerViewRow) => {
+    const original = r.reverses_id ? byId.get(r.reverses_id) : undefined;
+    return (
+      <>
+        {r.entry_type === "interest_payout" && <div>For {formatMonth(r.interest_month)}</div>}
+        {r.entry_type === "reversal" && (
+          <div>Cancels the {ENTRY_LABEL[r.effective_type]?.toLowerCase()} of {formatDate(original?.value_date)}</div>
+        )}
+        {r.reversed_by_id && <div className="text-xs font-medium text-slate-500">Cancelled by a correction</div>}
+        {r.description && <div className="text-slate-500">{r.description}</div>}
+      </>
+    );
+  };
+  return (
+    <>
+    {/* Phones: one block per entry, amount always visible. */}
+    <ul className="divide-y divide-slate-100 sm:hidden">
+      {rows.map((r) => (
+        <li key={r.id} className="py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${TONE[r.entry_type]}`}>{ENTRY_LABEL[r.entry_type]}</span>
+            <span className={`num whitespace-nowrap font-medium ${r.reversed_by_id ? "text-slate-400 line-through" : ""}`}>{formatMoney(r.amount, r.currency)}</span>
+          </div>
+          <div className="mt-1 text-sm text-slate-600">{formatDate(r.value_date)}</div>
+          <div className="text-sm text-slate-600">{details(r)}</div>
+          {action && <div className="mt-1">{action(r)}</div>}
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto sm:block">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+            <th className="py-2 pr-2 font-medium">Date</th>
+            <th className="px-2 py-2 font-medium">Type</th>
+            <th className="px-2 py-2 text-right font-medium">Amount</th>
+            <th className="px-2 py-2 font-medium">Details</th>
+            {action && <th className="px-2 py-2" />}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const reversed = !!r.reversed_by_id;
+            return (
+              <tr key={r.id} className="border-b border-slate-100 align-top last:border-0">
+                <td className="whitespace-nowrap py-2 pr-2">{formatDate(r.value_date)}</td>
+                <td className="px-2 py-2">
+                  <span className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${TONE[r.entry_type]}`}>
+                    {ENTRY_LABEL[r.entry_type]}
+                  </span>
+                </td>
+                <td className={`num whitespace-nowrap px-2 py-2 text-right ${reversed ? "text-slate-400 line-through" : ""}`}>
+                  {formatMoney(r.amount, r.currency)}
+                </td>
+                <td className="px-2 py-2 text-slate-600">{details(r)}</td>
+                {action && <td className="px-2 py-2 text-right">{action(r)}</td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    </>
+  );
+}

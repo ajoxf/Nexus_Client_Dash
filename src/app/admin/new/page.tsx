@@ -1,0 +1,37 @@
+import { Card, Shell, inputCls, labelCls } from "@/components/ui";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { DateInput } from "@/components/date-input";
+import { requireAdmin } from "@/lib/viewer";
+import { todayGST } from "@/lib/dates";
+import { createClientAccount } from "../actions";
+import { roleLabel, staffNav } from "../nav";
+
+export default async function NewClientPage() {
+  const viewer = await requireAdmin();
+  return (
+    <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
+      <h1 className="mb-4 text-xl font-semibold">Add client</h1>
+      <Card className="max-w-lg">
+        <ActionForm action={createClientAccount} className="flex flex-col gap-4">
+          <div>
+            <label htmlFor="display_name" className={labelCls}>Client name</label>
+            <input id="display_name" name="display_name" required maxLength={200} className={inputCls} />
+            <p className="mt-1 text-xs text-slate-500">Shown to staff and to the client on their own page.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="rate" className={labelCls}>Monthly interest rate (%)</label>
+              <input id="rate" name="rate" defaultValue="1" inputMode="decimal" required className={inputCls} />
+            </div>
+            <div>
+              <label htmlFor="effective_from" className={labelCls}>Rate applies from</label>
+              <DateInput id="effective_from" name="effective_from" defaultValue={todayGST()} required />
+            </div>
+          </div>
+          <p className="text-xs text-slate-500">Set the start date on or before the client&apos;s first deposit, otherwise interest for earlier days shows as “—”.</p>
+          <SubmitButton>Create client</SubmitButton>
+        </ActionForm>
+      </Card>
+    </Shell>
+  );
+}

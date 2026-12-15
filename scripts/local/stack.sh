@@ -21,7 +21,7 @@ migrate() {
 }
 
 stop() {
-  docker rm -f nexus-gotrue nexus-postgrest >/dev/null 2>&1 || true
+  docker rm -f nexus-gotrue nexus-postgrest nexus-mailpit >/dev/null 2>&1 || true
   pkill -f scripts/local/gateway.mjs >/dev/null 2>&1 || true
 }
 
@@ -40,6 +40,9 @@ case "${1:-}" in
     "${PSQL_SU[@]}" -d postgres -c "create database $LOCAL_DB_NAME" >/dev/null
     "${PSQL_SU[@]}" -d "$LOCAL_DB_NAME" -f scripts/local/bootstrap-db.sql >/dev/null
 
+    # Local mail catcher: emails are captured at http://127.0.0.1:54324, never sent.
+    docker run -d --name nexus-mailpit --network host \
+      -e MP_SMTP_BIND_ADDR=127.0.0.1:54325 -e MP_UI_BIND_ADDR=127.0.0.1:54324 axllent/mailpit:v1.31.3 >/dev/null
     docker run -d --name nexus-gotrue --network host \
       -e GOTRUE_API_HOST=127.0.0.1 -e PORT=9999 \
       -e API_EXTERNAL_URL="$NEXT_PUBLIC_SUPABASE_URL/auth/v1" \
@@ -52,6 +55,14 @@ case "${1:-}" in
       -e GOTRUE_PASSWORD_MIN_LENGTH=12 \
       -e GOTRUE_MFA_TOTP_ENROLL_ENABLED=true -e GOTRUE_MFA_TOTP_VERIFY_ENABLED=true \
       -e GOTRUE_MFA_MAX_ENROLLED_FACTORS=10 \
+      -e GOTRUE_SMTP_HOST=127.0.0.1 -e GOTRUE_SMTP_PORT=54325 -e GOTRUE_SMTP_ADMIN_EMAIL=no-reply@nexus.local \
+      -e GOTRUE_SMTP_SENDER_NAME=Nexus \
+      -e GOTRUE_MAILER_URLPATHS_INVITE=/auth/v1/verify -e GOTRUE_MAILER_URLPATHS_RECOVERY=/auth/v1/verify \
+      -e GOTRUE_MAILER_TEMPLATES_INVITE=http://127.0.0.1:54321/templates/invite.html \
+      -e GOTRUE_MAILER_TEMPLATES_RECOVERY=http://127.0.0.1:54321/templates/recovery.html \
+      -e GOTRUE_MAILER_SUBJECTS_INVITE="You have been invited to Nexus" \
+      -e GOTRUE_MAILER_SUBJECTS_RECOVERY="Reset your Nexus password" \
+      -e GOTRUE_URI_ALLOW_LIST="http://127.0.0.1:3000/**" \
       supabase/gotrue:v2.199.0 >/dev/null
     for i in $(seq 1 60); do
       curl -sf http://127.0.0.1:9999/health >/dev/null && break

@@ -4,6 +4,8 @@ import { describe, expect, test } from "vitest";
 import { act, su, withRollback } from "./helpers/db";
 import { as, ids, seed } from "./helpers/seed";
 
+const seededClients = [ids.clientA, ids.clientB, ids.clientC];
+const seededUsers = [ids.admin, ids.accountant, ids.userA, ids.userB, ids.userC];
 const tables = ["ledger_entries", "ledger_view", "client_balances", "clients"] as const;
 const clientCol = (t: string) => (t === "clients" ? "id" : "client_id");
 
@@ -42,9 +44,9 @@ describe("staff see every client (control for the isolation tests)", () => {
     test(`${who} sees all three clients' entries and balances`, () =>
       withRollback(async (db) => {
         await seed(db);
-        const e = await act(db, as[who], "select distinct client_id from public.ledger_entries");
+        const e = await act(db, as[who], "select distinct client_id from public.ledger_entries where client_id = any($1)", [seededClients]);
         expect(new Set(e.rows.map((r) => r.client_id))).toEqual(new Set([ids.clientA, ids.clientB, ids.clientC]));
-        const b = await act(db, as[who], "select client_id from public.client_balances");
+        const b = await act(db, as[who], "select client_id from public.client_balances where client_id = any($1)", [seededClients]);
         expect(b.rows).toHaveLength(3);
       }));
   }
@@ -141,8 +143,8 @@ describe("staff-only and admin-only data", () => {
     withRollback(async (db) => {
       await seed(db);
       expect((await act(db, as.clientA, "select 1 from public.interest_rates")).rows).toHaveLength(0);
-      expect((await act(db, as.accountant, "select 1 from public.interest_rates")).rows).toHaveLength(3);
-      expect((await act(db, as.admin, "select 1 from public.interest_rates")).rows).toHaveLength(3);
+      expect((await act(db, as.accountant, "select 1 from public.interest_rates where client_id = any($1)", [seededClients])).rows).toHaveLength(3);
+      expect((await act(db, as.admin, "select 1 from public.interest_rates where client_id = any($1)", [seededClients])).rows).toHaveLength(3);
     }));
 
   test("only the admin sets interest rates", () =>
@@ -166,7 +168,7 @@ describe("staff-only and admin-only data", () => {
       await seed(db);
       const mine = await act(db, as.clientA, "select user_id from public.profiles");
       expect(mine.rows).toEqual([{ user_id: ids.userA }]);
-      expect((await act(db, as.admin, "select 1 from public.profiles")).rows).toHaveLength(5);
+      expect((await act(db, as.admin, "select 1 from public.profiles where user_id = any($1)", [seededUsers])).rows).toHaveLength(5);
     }));
 });
 

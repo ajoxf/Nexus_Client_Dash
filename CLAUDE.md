@@ -46,7 +46,9 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
 - `scripts/local/stack.sh reset` — start a local Postgres-backed stack (auth server, database API,
   gateway on 127.0.0.1:54321) with fresh throwaway secrets in `.env.local`, and apply migrations.
 - `npm test` — unit tests + database access-control tests (needs the local stack).
+- `node scripts/local/seed-fake.mjs` — FAKE logins and FAKE ledger data (local only; password in the script).
 - `npm run dev` — the web app on http://127.0.0.1:3000.
+- Deployment steps: `docs/DEPLOY.md`. First real admin: `scripts/create-first-admin.mjs`.
 
 ## Layout
 
