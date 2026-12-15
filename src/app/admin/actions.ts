@@ -169,6 +169,30 @@ export async function setLoginActive(_: FormState, fd: FormData): Promise<FormSt
   return { ok: active ? "Login enabled." : "Login disabled." };
 }
 
+/**
+ * Emails a login a link to choose a new password (the same link as "Forgot your password?").
+ * Nobody, including the admin, ever sees or sets the password itself. Works for logins that have
+ * not accepted their invitation yet, too: the link also lets them set a first password.
+ */
+export async function sendPasswordReset(_: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const userId = str(fd, "user_id");
+  if (!UUID.test(userId)) return { error: "Unknown login." };
+  const svc = createServiceClient();
+  const { data: profile } = await svc.from("profiles").select("is_active").eq("user_id", userId).maybeSingle();
+  if (!profile) return { error: "Unknown login." };
+  if (!profile.is_active) return { error: "Enable this login before sending a reset link." };
+  const { data } = await svc.auth.admin.getUserById(userId);
+  const email = data.user?.email;
+  if (!email) return { error: "Unknown login." };
+  const { error } = await svc.auth.resetPasswordForEmail(email);
+  if (error) {
+    return { error: /rate|seconds|too many/i.test(error.message) ? "A link was sent very recently. Wait a minute and try again." : "The email could not be sent. Check the email settings." };
+  }
+  await audit(admin.userId, "send_password_reset", userId);
+  return { ok: "Reset link sent. It lets them choose a new password; their authenticator stays as it is." };
+}
+
 export async function resetTwoFactor(_: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   const userId = str(fd, "user_id");

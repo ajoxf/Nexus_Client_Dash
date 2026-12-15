@@ -15,7 +15,8 @@ Nothing here has been run yet. Each step needs the owner's accounts.
    add it to Redirect URLs.
 6. **Authentication → Email templates**: replace *Invite user* and *Reset password* bodies with
    `supabase/templates/invite.html` and `supabase/templates/recovery.html`.
-7. **Authentication → SMTP**: configure a real sender (the built-in one is rate-limited and not for production).
+7. **Authentication → SMTP**: configure a real sender. Step by step: `docs/EMAIL.md`. The built-in sender
+   only delivers to your Supabase team and a few messages an hour.
 8. Run the Supabase **Security Advisor** and check it reports no exposed tables.
 
 ## 2. Vercel (web app)
@@ -29,9 +30,27 @@ Nothing here has been run yet. Each step needs the owner's accounts.
 
 ## 3. First admin
 
+There is exactly one way in for the first admin: an invitation, then a database row that gives that
+login the admin role. After that, the admin invites everyone else from the app (Staff logins, and
+"Client login" on each client's page).
+
+**Option A: from the Supabase dashboard (no terminal needed)**
+0. First do steps 2.3 (URL Configuration) and 2.4 (email templates) in `docs/EMAIL.md`. The
+   default Supabase invite link does not open the Nexus set-password page.
+1. Supabase → Authentication → Users → **Invite user** → your email. Supabase's built-in sender does
+   deliver to members of your own Supabase team, so this works before `docs/EMAIL.md` is done.
+2. Give that login the admin role. In Supabase → SQL Editor (or ask Claude to run it):
+   ```sql
+   insert into public.profiles (user_id, role)
+   select id, 'admin' from auth.users where email = 'YOUR-EMAIL';
+   ```
+3. Open the invitation email → Continue → choose a password → set up the authenticator app.
+
+**Option B: from a terminal**
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/create-first-admin.mjs
 ```
+It refuses to run if an admin already exists.
 
 ## 4. Before any client gets a login
 

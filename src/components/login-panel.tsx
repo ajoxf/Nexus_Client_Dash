@@ -2,7 +2,7 @@ import { ActionForm, SubmitButton } from "./forms";
 import { secondaryButtonCls } from "./ui";
 import { LOGIN_STATUS, type LoginInfo } from "@/lib/logins";
 import { formatDateTime } from "@/lib/dates";
-import { resetTwoFactor, setLoginActive } from "@/app/admin/actions";
+import { resetTwoFactor, sendPasswordReset, setLoginActive } from "@/app/admin/actions";
 
 export function LoginRow({ l, selfId, tz }: { l: LoginInfo; selfId: string; tz: string }) {
   return (
@@ -20,6 +20,12 @@ export function LoginRow({ l, selfId, tz }: { l: LoginInfo; selfId: string; tz: 
             <input type="hidden" name="active" value={l.isActive ? "false" : "true"} />
             <SubmitButton className={secondaryButtonCls}>{l.isActive ? "Disable login" : "Enable login"}</SubmitButton>
           </ActionForm>
+          {l.isActive && (
+            <ActionForm action={sendPasswordReset} confirmText="Email this login a link to choose a new password?">
+              <input type="hidden" name="user_id" value={l.userId} />
+              <SubmitButton className={secondaryButtonCls}>Send password reset email</SubmitButton>
+            </ActionForm>
+          )}
           {l.status === "ready" && (
             <ActionForm action={resetTwoFactor} confirmText="Remove their authenticator? They will set up a new one at next sign-in.">
               <input type="hidden" name="user_id" value={l.userId} />

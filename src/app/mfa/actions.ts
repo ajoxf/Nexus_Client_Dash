@@ -35,5 +35,5 @@ export async function verifyCode(_: FormState, formData: FormData): Promise<Form
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (error) return { error: "That code is not right, or it has expired. Try the current code." };
   await supabase.rpc("record_login");
-  redirect("/");
+  redirect(formData.get("then") === "password" ? "/set-password" : "/");
 }

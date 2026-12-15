@@ -13,5 +13,7 @@ export async function setPassword(_: FormState, formData: FormData): Promise<For
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: "That password could not be saved. Try a different one." };
-  redirect("/mfa");
+  // Already past the authenticator step (password reset): straight to the account. Otherwise set it up now.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  redirect(aal?.currentLevel === "aal2" ? "/" : "/mfa");
 }
