@@ -4,9 +4,9 @@ import type { LedgerViewRow } from "@/lib/data";
 import { ENTRY_LABEL, MoneyTh } from "./ui";
 
 const TONE: Record<string, string> = {
-  capital_in: "border-emerald-700/40 text-emerald-700",
+  capital_in: "border-emerald-700/30 text-emerald-700",
   capital_out: "border-amber-700/40 text-amber-800",
-  interest_payout: "border-sky-300/40 text-sky-300",
+  interest_payout: "border-indigo-700/30 text-indigo-700",
   reversal: "border-slate-300 text-slate-500",
 };
 
@@ -16,18 +16,17 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
   // Currency goes in the heading when every row shares it; otherwise each amount carries its own code.
   const cur = sharedCurrency(rows.map((r) => r.currency));
   const amount = (r: LedgerViewRow) => (cur ? formatAmount(r.amount) : formatMoney(r.amount, r.currency));
+  // One line of plain text per entry, parts separated by " · ".
   const details = (r: LedgerViewRow) => {
     const original = r.reverses_id ? byId.get(r.reverses_id) : undefined;
-    return (
-      <>
-        {r.entry_type === "interest_payout" && <div>For {formatMonth(r.interest_month)}</div>}
-        {r.entry_type === "reversal" && (
-          <div>Cancels the {ENTRY_LABEL[r.effective_type]?.toLowerCase()} of {formatDate(original?.value_date)}</div>
-        )}
-        {r.reversed_by_id && <div className="text-xs font-medium text-slate-500">Cancelled by a correction</div>}
-        {r.description && <div className="text-slate-500">{r.description}</div>}
-      </>
-    );
+    const parts: string[] = [];
+    if (r.entry_type === "interest_payout") parts.push(`For ${formatMonth(r.interest_month)}`);
+    if (r.entry_type === "reversal") {
+      parts.push(`Cancels the ${ENTRY_LABEL[r.effective_type]?.toLowerCase()} of ${formatDate(original?.value_date)}`);
+    }
+    if (r.reversed_by_id) parts.push("Cancelled by a correction");
+    if (r.description) parts.push(r.description);
+    return parts.join(" · ");
   };
   return (
     <>
@@ -51,8 +50,8 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
           <tr className="border-b border-slate-200 text-left label text-slate-500">
             <th className="py-2 pr-2">Date</th>
             <th className="px-2 py-2">Type</th>
+            <th className="w-full px-2 py-2">Details</th>
             <MoneyTh currency={cur}>Amount</MoneyTh>
-            <th className="px-2 py-2">Details</th>
             {action && <th className="px-2 py-2" />}
           </tr>
         </thead>
@@ -60,17 +59,17 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
           {rows.map((r) => {
             const reversed = !!r.reversed_by_id;
             return (
-              <tr key={r.id} className="border-b border-slate-100 align-top last:border-0">
+              <tr key={r.id} className="border-b border-slate-100 last:border-0">
                 <td className="whitespace-nowrap py-2 pr-2">{formatDate(r.value_date)}</td>
                 <td className="px-2 py-2">
                   <span className={`inline-block whitespace-nowrap border px-1.5 py-0.5 label ${TONE[r.entry_type]}`}>
                     {ENTRY_LABEL[r.entry_type]}
                   </span>
                 </td>
+                <td className="px-2 py-2 text-slate-600">{details(r)}</td>
                 <td className={`num whitespace-nowrap px-2 py-2 text-right ${reversed ? "text-slate-400 line-through" : ""}`}>
                   {amount(r)}
                 </td>
-                <td className="px-2 py-2 text-slate-600">{details(r)}</td>
                 {action && <td className="px-2 py-2 text-right">{action(r)}</td>}
               </tr>
             );

@@ -72,7 +72,7 @@ export default async function AdminHome() {
               </thead>
               <tbody>
                 {rows.map(({ c, b, rate, last, current }) => (
-                  <tr key={c.id} className={`border-b border-slate-100 last:border-0 hover:bg-indigo-50 ${c.is_active ? "" : "text-slate-400"}`}>
+                  <tr key={c.id} className={`border-b border-slate-100 last:border-0 hover:bg-slate-50 ${c.is_active ? "" : "text-slate-400"}`}>
                     <td className="whitespace-nowrap px-4 py-2 sm:pl-0">
                       <Link href={`/admin/clients/${c.id}`} className="font-medium text-indigo-800 underline-offset-4 hover:underline">{c.display_name}</Link>
                       {!c.is_active && <span className="ml-2 border border-slate-300 px-1.5 py-0.5 label">Disabled</span>}

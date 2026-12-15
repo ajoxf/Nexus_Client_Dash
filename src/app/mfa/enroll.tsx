@@ -24,7 +24,7 @@ export function Enroll() {
       </ol>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={enrollment.qr} alt="QR code to add Nexus to your authenticator app" className="mx-auto h-44 w-44 border border-slate-200 bg-white p-2" />
-      <p className="break-all border border-slate-200 bg-ink px-3 py-2 text-center font-mono text-xs tracking-wider text-slate-700">{enrollment.secret}</p>
+      <p className="break-all border border-slate-200 bg-slate-50 px-3 py-2 text-center font-mono text-xs tracking-wider text-slate-700">{enrollment.secret}</p>
       <input type="hidden" name="factorId" value={enrollment.factorId} />
       <div>
         <label htmlFor="code" className={labelCls}>6-digit code</label>

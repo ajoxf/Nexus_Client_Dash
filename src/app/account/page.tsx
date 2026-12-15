@@ -18,6 +18,7 @@ export default async function AccountPage() {
     getClient(sb, clientId), getBalance(sb, clientId), getLedger(sb, clientId), getRates(sb, clientId),
   ]);
   const today = todayIn(tz);
+  const currentRate = rateOn(rates, today);
   const schedule = interestSchedule(ledger, rates, today);
   const thisMonth = schedule.find((m) => m.partial);
   const asOf = formatDateTime(new Date(), tz);
@@ -41,8 +42,8 @@ export default async function AccountPage() {
       </StatGrid>
 
       <StatGrid className="mt-4 sm:grid-cols-2">
-        <Stat label="Your interest rate" value={formatRate(rateOn(rates, today), basis)}
-          sub={rates.length > 1 ? `Since ${formatDate(rates.find((r) => r.effective_from <= today)?.effective_from)}` : undefined} />
+        <Stat label="Your interest rate" value={formatRate(currentRate, basis)}
+          sub={currentRate ? `Since ${formatDate(currentRate.effective_from)}` : undefined} />
         <Stat label={`Interest built up this month (${cur ?? "USD"})`} value={formatAmount(thisMonth?.due ?? null)}
           sub={thisMonth ? `To ${formatDate(today)}; paid after the month ends` : undefined} />
       </StatGrid>

@@ -1,24 +1,14 @@
 import Link from "next/link";
 import { NavLinks } from "./nav-links";
 
-/** The Nexus mark: an N inside a fine diamond, in champagne gold. */
-export function Mark({ className = "h-7 w-7" }: { className?: string }) {
+/** Wordmark: letter-spaced capitals with a thin brass rule. */
+export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "sm" | "md" | "lg" }) {
+  const text = tone === "light" ? "text-white" : "text-indigo-900";
+  const sz = size === "lg" ? "text-2xl tracking-[0.32em]" : size === "sm" ? "text-sm tracking-[0.28em]" : "text-lg tracking-[0.3em]";
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={className} fill="none" stroke="currentColor" strokeLinecap="square">
-      <path d="M16 1.5 30.5 16 16 30.5 1.5 16Z" strokeWidth="1" />
-      <path d="M11.5 21.5v-11l9 11v-11" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
-/** Logo: the mark and a letter-spaced wordmark. */
-export function Brand({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const mark = size === "lg" ? "h-9 w-9" : size === "sm" ? "h-5 w-5" : "h-7 w-7";
-  const word = size === "lg" ? "text-xl tracking-[0.42em]" : size === "sm" ? "text-xs tracking-[0.38em]" : "text-base tracking-[0.4em]";
-  return (
-    <span className="inline-flex items-center gap-3 leading-none">
-      <span className="text-brass-500"><Mark className={mark} /></span>
-      <span className={`font-medium text-indigo-950 ${word}`}>NEXUS</span>
+    <span className={`inline-flex flex-col items-start gap-1 font-semibold leading-none ${text} ${sz}`}>
+      NEXUS
+      <span aria-hidden className={`h-px w-8 ${tone === "light" ? "bg-brass-300" : "bg-brass-500"}`} />
     </span>
   );
 }
@@ -28,16 +18,16 @@ type NavItem = { href: string; label: string };
 export function Shell({ nav, roleLabel, children }: { nav: NavItem[]; roleLabel: string; children: React.ReactNode }) {
   return (
     <>
-      <header className="bg-ink text-white">
+      <header className="bg-indigo-900 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-10 gap-y-3 px-4 pt-4 sm:px-6">
-          <Link href="/" className="pb-4"><Brand /></Link>
+          <Link href="/" className="pb-4"><Brand tone="light" /></Link>
           <NavLinks items={nav} />
           <div className="ml-auto flex items-center gap-4 pb-4 text-sm">
-            <span className="border border-brass-500/50 px-2 py-0.5 label text-brass-300">{roleLabel}</span>
-            <a href="/logout" className="text-slate-600 hover:text-brass-300">Sign out</a>
+            <span className="border border-white/25 px-2 py-0.5 label text-white/80">{roleLabel}</span>
+            <a href="/logout" className="text-white/75 hover:text-white">Sign out</a>
           </div>
         </div>
-        <div aria-hidden className="h-px bg-gradient-to-r from-transparent via-brass-500/70 to-transparent" />
+        <div aria-hidden className="h-[3px] bg-brass-500" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
     </>
@@ -66,23 +56,23 @@ export function PageHeader({ eyebrow, title, asOf, actions, badge }: {
 export function AuthCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <main className="grid min-h-[calc(100vh-7rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-slate-200 bg-ink p-12 text-white lg:flex">
-        <Brand size="lg" />
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-indigo-900 p-12 text-white lg:flex">
+        <Brand tone="light" size="lg" />
         <div className="max-w-sm">
-          <div className="mb-5 h-px w-12 bg-brass-500" />
-          <p className="text-2xl font-light leading-snug text-indigo-950">Client accounts</p>
-          <p className="mt-3 text-sm leading-relaxed text-slate-500">
+          <div className="mb-4 h-px w-12 bg-brass-300" />
+          <p className="text-2xl leading-snug text-white/95">Client accounts</p>
+          <p className="mt-3 text-sm leading-relaxed text-white/65">
             View your capital balance, interest and account activity. Sign-in requires your password and a code from your authenticator app.
           </p>
         </div>
-        <div aria-hidden className="absolute -right-24 -bottom-24 h-80 w-80 rotate-45 border border-brass-500/15" />
-        <div aria-hidden className="absolute -right-6 -bottom-44 h-80 w-80 rotate-45 border border-brass-500/10" />
+        <div aria-hidden className="absolute -right-24 -bottom-24 h-72 w-72 rounded-full border border-white/10" />
+        <div aria-hidden className="absolute -right-8 -bottom-40 h-72 w-72 rounded-full border border-white/5" />
       </aside>
       <div className="flex flex-col items-center justify-center px-4 py-14 sm:px-8">
         <div className="w-full max-w-sm">
-          <div className="mb-12 lg:hidden"><Brand size="lg" /></div>
+          <div className="mb-10 lg:hidden"><Brand size="lg" /></div>
           <h1 className="text-2xl font-semibold text-indigo-950">{title}</h1>
-          <div className="mt-3 mb-8 h-px w-10 bg-brass-500" />
+          <div className="mt-2 mb-7 h-px w-10 bg-brass-500" />
           {children}
         </div>
       </div>
@@ -92,10 +82,10 @@ export function AuthCard({ title, children }: { title: string; children: React.R
 
 export function Card({ title, children, className = "", actions }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode }) {
   return (
-    <section className={`border border-slate-200 bg-surface ${className}`}>
+    <section className={`border border-slate-200 bg-white ${className}`}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
-          <h2 className="label text-brass-500">{title}</h2>
+          <h2 className="label text-slate-700">{title}</h2>
           {actions}
         </div>
       )}
@@ -111,7 +101,7 @@ export function StatGrid({ children, className = "" }: { children: React.ReactNo
 
 export function Stat({ label, value, sub, emphasis = false, className = "" }: { label: string; value: string; sub?: string; emphasis?: boolean; className?: string }) {
   return (
-    <div className={`bg-surface px-5 py-5 ${emphasis ? "border-l-2 border-l-brass-500" : ""} ${className}`}>
+    <div className={`bg-white px-5 py-5 ${emphasis ? "border-l-[3px] border-l-indigo-800" : ""} ${className}`}>
       <div className="label text-slate-500">{label}</div>
       <div className={`num mt-2 whitespace-nowrap text-indigo-950 text-2xl font-semibold leading-tight`}>{value}</div>
       {sub && <div className="mt-1.5 text-xs text-slate-500">{sub}</div>}
@@ -130,7 +120,7 @@ export function Badge({ children, tone = "neutral" }: { children: React.ReactNod
 /** Column heading for amounts: the name, with its currency on a second line, so rows show plain figures. */
 export function MoneyTh({ children, currency, className = "" }: { children: React.ReactNode; currency: string | null; className?: string }) {
   return (
-    <th className={`whitespace-nowrap px-2 py-2 text-right ${className}`}>
+    <th className={`whitespace-nowrap px-2 py-2 text-right sm:min-w-28 ${className}`}>
       {children}
       {currency && <span className="block text-slate-400">{currency}</span>}
     </th>
@@ -138,12 +128,12 @@ export function MoneyTh({ children, currency, className = "" }: { children: Reac
 }
 
 export const inputCls =
-  "w-full rounded-sm border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500";
+  "w-full rounded-sm border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-700 focus:outline-none focus:ring-1 focus:ring-indigo-700";
 export const labelCls = "mb-1.5 block label text-slate-600";
 export const buttonCls =
-  "inline-flex items-center justify-center rounded-sm bg-brass-500 px-5 py-2.5 text-sm font-semibold tracking-wide text-ink transition-colors hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300 disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-sm bg-indigo-800 px-5 py-2.5 text-sm font-medium tracking-wide text-white transition-colors hover:bg-indigo-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60";
 export const secondaryButtonCls =
-  "inline-flex items-center justify-center rounded-sm border border-slate-300 bg-transparent px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-brass-500 hover:text-brass-300";
+  "inline-flex items-center justify-center rounded-sm border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-700 hover:text-indigo-800";
 
 export const ENTRY_LABEL: Record<string, string> = {
   capital_in: "Capital paid in",
