@@ -47,10 +47,14 @@ Supabase dashboard → project **nexus-client-dash** → **Authentication**:
    - Site URL: `https://nexus-client-dash.vercel.app` (or your own domain later)
    - Redirect URLs: add the same address.
 4. **Emails → Templates**:
-   - **Invite user**: subject `Your Nexus account`; replace the body with the contents of
-     `supabase/templates/invite.html`.
-   - **Reset password**: subject `Reset your Nexus password`; replace the body with the contents of
+   - **Invite user**: subject `Your Nexus account`; replace the body with the whole contents of
+     `supabase/templates/invite.html` (from `<!DOCTYPE html>` to `</html>`).
+   - **Reset password**: subject `Reset your Nexus password`; replace the body with the whole contents of
      `supabase/templates/recovery.html`.
+
+   Both emails use the portal's look (navy header, gold rule, white panel) and are built with tables and
+   inline styles so they display the same in Outlook, Gmail and Apple Mail. Keep the
+   `{{ .SiteURL }}` and `{{ .TokenHash }}` parts exactly as they are.
 
    These links go to a page with a **Continue** button, so a link-scanning email filter cannot use up
    the one-time link before the person clicks it.

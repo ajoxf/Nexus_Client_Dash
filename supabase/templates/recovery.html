@@ -1,3 +1,54 @@
-<h2>Reset your Nexus password</h2>
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a></p>
-<p>If you did not ask for this, you can ignore this email. Your password has not changed.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Reset your Nexus password</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f7f6f3;">
+<!-- Nexus email. Colours and type follow the portal's light theme. Layout uses tables and inline styles so it renders the same in Outlook, Gmail and Apple Mail. -->
+<div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">Choose a new password for your Nexus login.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f6f3" style="background-color:#f7f6f3;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:560px; border-collapse:collapse;">
+        <!-- Header: navy bar, letter-spaced wordmark, gold rule -->
+        <tr>
+          <td bgcolor="#0e1f38" style="background-color:#0e1f38; padding:22px 32px 20px 32px;">
+            <span style="font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:18px; font-weight:600; letter-spacing:6px; color:#ffffff;">NEXUS</span>
+          </td>
+        </tr>
+        <tr><td height="3" bgcolor="#a88b57" style="background-color:#a88b57; height:3px; line-height:3px; font-size:0;">&nbsp;</td></tr>
+        <!-- Body: white panel -->
+        <tr>
+          <td bgcolor="#ffffff" style="background-color:#ffffff; border:1px solid #e2dfd8; border-top:0; padding:36px 32px 32px 32px; font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; color:#1c1b19;">
+            <p style="margin:0 0 8px 0; font-size:12px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#7d6638;">Security</p>
+            <h1 style="margin:0 0 20px 0; font-size:24px; line-height:32px; font-weight:600; color:#091428;">Reset your Nexus password</h1>
+            <p style="margin:0 0 28px 0; font-size:15px; line-height:24px; color:#403d38;">We received a request to reset the password for your Nexus login. Use the button below to choose a new one. If you have set up two-factor sign-in, you will be asked for the code from your authenticator app first.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td bgcolor="#142a4a" style="background-color:#142a4a; border-radius:2px;">
+                  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block; padding:14px 28px; font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none;">Choose a new password</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:28px 0 0 0; font-size:14px; line-height:22px; color:#5a564f;">The link works once. On the page that opens, press <strong style="color:#1c1b19;">Continue</strong> to go on.</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
+              <tr><td style="border-top:1px solid #e2dfd8; padding-top:20px; font-size:13px; line-height:20px; color:#77726a;">If you did not ask for this, you can ignore this email. Your password has not changed.</td></tr>
+            </table>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td style="padding:20px 32px 0 32px; font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:12px; line-height:18px; color:#77726a;">
+            <span style="font-weight:600; letter-spacing:3px; color:#0e1f38;">NEXUS</span>&nbsp;&nbsp;Client accounts<br>
+            This is an automated message. Please do not reply to it.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
