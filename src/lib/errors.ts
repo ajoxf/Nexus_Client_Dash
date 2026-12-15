@@ -1,8 +1,7 @@
 // Turn database errors into plain messages. Never echo raw errors (they could contain data).
 export function friendlyDbError(message: string | undefined | null): string {
   const m = message ?? "";
-  if (/negative/.test(m)) return "This would take the capital balance below zero.";
-  if (/future/.test(m)) return "The value date cannot be in the future (Gulf Standard Time).";
+  if (/future/.test(m)) return "The value date cannot be in the future.";
   if (/cannot itself be reversed/.test(m)) return "A correction cannot itself be reversed. Add a new entry instead.";
   if (/same client/.test(m)) return "That entry belongs to a different client.";
   if (/ledger_entries_reverses_id_key|duplicate key.*reverses/.test(m)) return "That entry has already been reversed.";

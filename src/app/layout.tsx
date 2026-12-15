@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { getTimezone } from "@/lib/settings";
+import { tzLabel, tzOffset } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Nexus",
@@ -7,7 +9,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const tz = await getTimezone();
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
@@ -16,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto max-w-5xl px-4 py-4 text-xs text-slate-500">
             {/* COMPLIANCE PLACEHOLDER: replace with wording confirmed by your compliance adviser. */}
             <p className="font-medium text-amber-700">[Disclaimer placeholder: wording to be confirmed by a compliance adviser before go-live.]</p>
-            <p className="mt-1">All dates are shown in Gulf Standard Time (GST, UTC+4). Amounts in US dollars (USD).</p>
+            <p className="mt-1">Times are shown in {tzLabel(tz)} ({tz.replace("_", " ")}, {tzOffset(tz)}). Amounts in US dollars (USD).</p>
           </div>
         </footer>
       </body>

@@ -2,12 +2,14 @@ import { Card, Shell, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { DateInput } from "@/components/date-input";
 import { requireAdmin } from "@/lib/viewer";
-import { todayGST } from "@/lib/dates";
+import { todayIn } from "@/lib/dates";
+import { getTimezone } from "@/lib/settings";
 import { createClientAccount } from "../actions";
 import { roleLabel, staffNav } from "../nav";
 
 export default async function NewClientPage() {
   const viewer = await requireAdmin();
+  const tz = await getTimezone();
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
       <h1 className="mb-4 text-xl font-semibold">Add client</h1>
@@ -25,7 +27,7 @@ export default async function NewClientPage() {
             </div>
             <div>
               <label htmlFor="effective_from" className={labelCls}>Rate applies from</label>
-              <DateInput id="effective_from" name="effective_from" defaultValue={todayGST()} required />
+              <DateInput id="effective_from" name="effective_from" defaultValue={todayIn(tz)} required />
             </div>
           </div>
           <p className="text-xs text-slate-500">Set the start date on or before the client&apos;s first deposit, otherwise interest for earlier days shows as “—”.</p>

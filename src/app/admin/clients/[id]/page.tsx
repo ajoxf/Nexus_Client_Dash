@@ -2,14 +2,16 @@ import { notFound } from "next/navigation";
 import { Card, Shell, Stat, inputCls, labelCls, secondaryButtonCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { LedgerTable } from "@/components/ledger-table";
+import { InterestTable } from "@/components/interest-table";
 import { DateInput } from "@/components/date-input";
 import { LoginRow } from "@/components/login-panel";
 import { requireStaff } from "@/lib/viewer";
+import { getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { getLogins } from "@/lib/logins";
 import { interestSchedule } from "@/lib/interest";
-import { formatDate, formatDateTime, formatMonth, todayGST } from "@/lib/dates";
+import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
 import { formatMoney, formatRate } from "@/lib/money";
 import { addEntry, inviteClientLogin, reverseEntry, setClientActive, setRate } from "../../actions";
 import { roleLabel, staffNav } from "../../nav";
@@ -18,6 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireStaff();
+  const tz = await getTimezone();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const sb = await createClient();
@@ -26,7 +29,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
   const [balance, ledger, rates] = await Promise.all([getBalance(sb, id), getLedger(sb, id), getRates(sb, id)]);
   const isAdmin = viewer.role === "admin";
   const logins = isAdmin ? await getLogins({ clientId: id }) : [];
-  const today = todayGST();
+  const today = todayIn(tz);
   const schedule = interestSchedule(ledger, rates, today);
   const cur = balance?.currency ?? "USD";
 
@@ -38,7 +41,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
             {client.display_name}
             {!client.is_active && <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium text-slate-600">Disabled</span>}
           </h1>
-          <p className="text-sm text-slate-500">As of {formatDateTime(new Date())}</p>
+          <p className="text-sm text-slate-500">As of {formatDateTime(new Date(), tz)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a href={`/statement?client=${id}`} className={secondaryButtonCls}>Download statement (CSV)</a>
@@ -124,42 +127,9 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
         </Card>
       </div>
 
-      <Card title="Interest due (staff only)" className="mt-6">
-        {schedule.length === 0 ? (
-          <p className="text-sm text-slate-500">No capital yet.</p>
-        ) : (
-          <div className="-mx-4 overflow-x-auto sm:mx-0">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2 font-medium sm:pl-0">Month</th>
-                  <th className="px-2 py-2 text-right font-medium">Due</th>
-                  <th className="px-2 py-2 text-right font-medium">Paid</th>
-                  <th className="px-2 py-2 text-right font-medium">Outstanding</th>
-                  <th className="px-2 py-2 font-medium">Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedule.map((m) => (
-                  <tr key={m.month} className="border-b border-slate-100 last:border-0">
-                    <td className="px-4 py-2 sm:pl-0">{formatMonth(m.month)}</td>
-                    <td className="num px-2 py-2 text-right">{formatMoney(m.due, cur)}</td>
-                    <td className="num px-2 py-2 text-right">{formatMoney(m.paid, cur)}</td>
-                    <td className={`num px-2 py-2 text-right ${!m.partial && m.outstanding?.gt(0) ? "font-medium text-amber-700" : ""}`}>
-                      {m.partial ? <span className="text-slate-400">Not due yet</span> : formatMoney(m.outstanding, cur)}
-                    </td>
-                    <td className="px-2 py-2 text-xs text-slate-500">
-                      {m.partial ? `Month to date (${m.daysCounted} days, to ${formatDate(today)})` : m.note ?? ""}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <p className="mt-3 text-xs text-slate-500">
-          Due = sum over each day of (capital balance × monthly rate ÷ days in month), rounded to the cent. A full month at a steady balance gives exactly the monthly rate.
-        </p>
+      <Card title="Interest due" className="mt-6">
+        <InterestTable schedule={schedule} currency={cur} today={today} />
+        <p className="mt-1 text-xs text-slate-500">The client sees this same table on their page.</p>
       </Card>
 
       <Card title="Entries" className="mt-6">
@@ -178,7 +148,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
 
       {isAdmin && (
         <Card title="Client login" className="mt-6">
-          {logins.map((l) => <LoginRow key={l.userId} l={l} selfId={viewer.userId} />)}
+          {logins.map((l) => <LoginRow key={l.userId} l={l} selfId={viewer.userId} tz={tz} />)}
           {logins.length === 0 && (
             <ActionForm action={inviteClientLogin} className="flex flex-col gap-3 sm:max-w-md">
               <input type="hidden" name="client_id" value={id} />

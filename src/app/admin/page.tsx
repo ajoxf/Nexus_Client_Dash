@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { Card, Shell, Stat, buttonCls } from "@/components/ui";
 import { requireStaff } from "@/lib/viewer";
+import { getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { listAllLedger, listAllRates, listBalances, listClients, rateOn } from "@/lib/data";
 import { interestSchedule } from "@/lib/interest";
-import { formatDate, formatDateTime, formatMonth, todayGST } from "@/lib/dates";
+import { formatDate, formatDateTime, formatMonth, todayIn } from "@/lib/dates";
 import { D, formatMoney, formatRate } from "@/lib/money";
 import { roleLabel, staffNav } from "./nav";
 
 export default async function AdminHome() {
   const viewer = await requireStaff();
+  const tz = await getTimezone();
   const sb = await createClient();
   const [clients, balances, ledger, rates] = await Promise.all([listClients(sb), listBalances(sb), listAllLedger(sb), listAllRates(sb)]);
-  const today = todayGST();
+  const today = todayIn(tz);
   const lastMonth = (() => {
     const [y, m] = today.split("-").map(Number);
     return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
@@ -36,7 +38,7 @@ export default async function AdminHome() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Clients</h1>
-          <p className="text-sm text-slate-500">As of {formatDateTime(new Date())}</p>
+          <p className="text-sm text-slate-500">As of {formatDateTime(new Date(), tz)}</p>
         </div>
         {viewer.role === "admin" && <Link href="/admin/new" className={buttonCls}>Add client</Link>}
       </div>
@@ -76,7 +78,7 @@ export default async function AdminHome() {
                       <Link href={`/admin/clients/${c.id}`} className="font-medium text-indigo-700 hover:underline">{c.display_name}</Link>
                       {!c.is_active && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs">Disabled</span>}
                     </td>
-                    <td className="num whitespace-nowrap px-2 py-2 text-right">{formatMoney(b?.balance, b?.currency)}</td>
+                    <td className={`num whitespace-nowrap px-2 py-2 text-right ${b && b.balance.startsWith("-") ? "text-red-700" : ""}`}>{formatMoney(b?.balance, b?.currency)}</td>
                     <td className="num whitespace-nowrap px-2 py-2 text-right">{formatRate(rate)}</td>
                     <td className="num whitespace-nowrap px-2 py-2 text-right">{last ? formatMoney(last.due, "USD") : "—"}</td>
                     <td className="num whitespace-nowrap px-2 py-2 text-right">{last ? formatMoney(last.paid, "USD") : "—"}</td>
@@ -92,7 +94,7 @@ export default async function AdminHome() {
           </div>
         )}
         <p className="mt-3 text-xs text-slate-500">
-          Interest due is calculated on the daily capital balance at the client&apos;s monthly rate, and is visible to staff only.
+          Interest due is calculated on the daily capital balance at the client&apos;s monthly rate. Clients see their own figures.
           “—” means it cannot be calculated (for example, no rate set for days with a balance).
         </p>
       </Card>

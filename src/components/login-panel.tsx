@@ -4,13 +4,13 @@ import { LOGIN_STATUS, type LoginInfo } from "@/lib/logins";
 import { formatDateTime } from "@/lib/dates";
 import { resetTwoFactor, setLoginActive } from "@/app/admin/actions";
 
-export function LoginRow({ l, selfId }: { l: LoginInfo; selfId: string }) {
+export function LoginRow({ l, selfId, tz }: { l: LoginInfo; selfId: string; tz: string }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 py-3 last:border-0">
       <div className="text-sm">
         <div className="font-medium">{l.email}</div>
         <div className="text-slate-500">
-          {l.isActive ? LOGIN_STATUS[l.status] : "Disabled"} · Last sign-in {formatDateTime(l.lastSignIn)}
+          {l.isActive ? LOGIN_STATUS[l.status] : "Disabled"} · Last sign-in {formatDateTime(l.lastSignIn, tz)}
         </div>
       </div>
       {l.userId !== selfId && (

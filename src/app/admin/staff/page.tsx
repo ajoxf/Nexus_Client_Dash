@@ -3,11 +3,13 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { LoginRow } from "@/components/login-panel";
 import { requireAdmin } from "@/lib/viewer";
 import { getLogins } from "@/lib/logins";
+import { getTimezone } from "@/lib/settings";
 import { inviteStaff } from "../actions";
 import { roleLabel, staffNav } from "../nav";
 
 export default async function StaffPage() {
   const viewer = await requireAdmin();
+  const tz = await getTimezone();
   const logins = await getLogins({ staff: true });
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
@@ -17,7 +19,7 @@ export default async function StaffPage() {
           {logins.map((l) => (
             <div key={l.userId}>
               <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{l.role === "admin" ? "Admin" : "Accountant"}</span>
-              <LoginRow l={l} selfId={viewer.userId} />
+              <LoginRow l={l} selfId={viewer.userId} tz={tz} />
             </div>
           ))}
         </Card>

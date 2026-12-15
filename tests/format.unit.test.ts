@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { formatMoney, formatRate, parseAmount } from "@/lib/money";
-import { formatDate, formatDateTime, formatMonth, monthsBetween, todayGST } from "@/lib/dates";
+import { formatDate, formatDateTime, formatMonth, isValidTimezone, monthsBetween, todayIn, tzLabel, tzOffset } from "@/lib/dates";
 
 describe("money", () => {
   test("formats with currency and thousands separators", () => {
@@ -41,8 +41,20 @@ describe("dates", () => {
   });
   test("GST is UTC+4: 21:30 UTC on 14 Dec is already 15 Dec in Dubai", () => {
     const t = new Date("2026-12-14T21:30:00Z");
-    expect(todayGST(t)).toBe("2026-12-15");
-    expect(formatDateTime(t)).toBe("15 Dec 2026, 01:30 GST");
+    expect(todayIn("Asia/Dubai", t)).toBe("2026-12-15");
+    expect(formatDateTime(t, "Asia/Dubai")).toBe("15 Dec 2026, 01:30 GST");
+  });
+  test("other timezones follow the admin's setting", () => {
+    const t = new Date("2026-12-14T21:30:00Z");
+    expect(todayIn("Europe/London", t)).toBe("2026-12-14");
+    expect(formatDateTime(t, "Europe/London")).toBe("14 Dec 2026, 21:30 GMT");
+    expect(formatDateTime(t, "Asia/Singapore")).toBe("15 Dec 2026, 05:30 SGT");
+    expect(tzOffset("Asia/Dubai", t)).toBe("UTC+4");
+    expect(tzLabel("Asia/Tokyo", t)).toMatch(/GMT\+9|JST/);
+  });
+  test("timezone names are validated", () => {
+    expect(isValidTimezone("Asia/Dubai")).toBe(true);
+    expect(isValidTimezone("Mars/Olympus")).toBe(false);
   });
   test("months between, across a year end", () => {
     expect(monthsBetween("2026-11-20", "2027-02-01")).toEqual(["2026-11", "2026-12", "2027-01", "2027-02"]);

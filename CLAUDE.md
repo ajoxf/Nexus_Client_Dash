@@ -11,12 +11,16 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
 - **Ledger, not a trading system.** Entry types: `capital_in`, `capital_out` (withdrawal),
   `interest_payout`, and `reversal` (the only way to correct a mistake; entries are never edited or deleted).
 - **Balance** = capital in − capital out. Interest payouts are shown separately and do **not** change the balance.
-- **Interest due** is calculated by the app from a monthly rate the admin sets per client (default 1%),
-  shown to staff only. Payouts are still entered by hand; the app never moves money.
+  There is **no balance limit**: withdrawals may exceed the balance; the ledger just records them.
+- **Interest due** is calculated by the app from a monthly rate the admin sets per client (default 1%):
+  daily balance × rate ÷ days in month, a deposit counting from its own value date; zero or negative balance
+  earns nothing. Clients see their own rate and interest due/paid/outstanding. Payouts are entered by hand;
+  the app never moves money.
 - **Roles:** `admin` (everything, incl. clients, logins, rates), `accountant` (read all clients, add/reverse
   entries), `client` (read own data only).
 - **Statements:** only staff can download the CSV statement. Clients view their page only (owner's decision).
-- **Currency:** USD only for now. **Timezone:** Gulf Standard Time (`Asia/Dubai`, UTC+4).
+- **Currency:** USD only for now. **Timezone:** admin-configurable in Settings (stored in `app_settings`);
+  default Gulf Standard Time (`Asia/Dubai`, UTC+4). Never hard-code a timezone.
 
 ## Hard rules
 

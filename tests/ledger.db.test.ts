@@ -37,24 +37,25 @@ describe("balance rules", () => {
       expect(await balanceOf(db, ids.clientA)).toBe("80000.05");
     }));
 
-  test("a withdrawal larger than the balance is refused; withdrawing exactly the balance (control) is allowed", () =>
+  test("no balance limit: a withdrawal larger than the balance is recorded and the balance goes negative", () =>
     withRollback(async (db) => {
       await seed(db);
       const over = await act(db, as.accountant, insert(""), [ids.clientB, "capital_out", "50000.01", "2026-12-01"]);
-      expect(over.error).toMatch(/negative/);
-      const exact = await act(db, as.accountant, insert(""), [ids.clientB, "capital_out", "50000.00", "2026-12-01"]);
-      expect(exact.error).toBeNull();
-      expect(await balanceOf(db, ids.clientB)).toBe("0.00");
+      expect(over.error).toBeNull();
+      expect(await balanceOf(db, ids.clientB)).toBe("-0.01");
     }));
 
-  test("future value dates are refused (Gulf Standard Time); today and earlier (control) are allowed", () =>
-    withRollback(async (db) => {
-      await seed(db);
-      const today = (await su(db, "select (now() at time zone 'Asia/Dubai')::date::text as d"))[0].d;
-      const tomorrow = (await su(db, "select ((now() at time zone 'Asia/Dubai')::date + 1)::text as d"))[0].d;
-      expect((await act(db, as.accountant, insert(""), [ids.clientA, "capital_in", "1", tomorrow])).error).toMatch(/future/);
-      expect((await act(db, as.accountant, insert(""), [ids.clientA, "capital_in", "1", today])).error).toBeNull();
-    }));
+  for (const tz of ["Asia/Dubai", "Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+    test(`future value dates are refused in the configured timezone (${tz}); today (control) is allowed`, () =>
+      withRollback(async (db) => {
+        await seed(db);
+        await su(db, "update public.app_settings set timezone = $1", [tz]);
+        const today = (await su(db, "select (now() at time zone $1)::date::text as d", [tz]))[0].d;
+        const tomorrow = (await su(db, "select ((now() at time zone $1)::date + 1)::text as d", [tz]))[0].d;
+        expect((await act(db, as.accountant, insert(""), [ids.clientA, "capital_in", "1", tomorrow])).error).toMatch(/future/);
+        expect((await act(db, as.accountant, insert(""), [ids.clientA, "capital_in", "1", today])).error).toBeNull();
+      }));
+  }
 
   test("amounts must be positive and are stored exactly to the cent", () =>
     withRollback(async (db) => {
@@ -119,12 +120,13 @@ describe("reversals", () => {
       expect((await act(db, as.accountant, reverse, [ids.clientA, "1", "2026-12-02", bEntry])).error).toMatch(/same client/);
     }));
 
-  test("reversing a deposit that was already withdrawn is refused (would go negative)", () =>
+  test("reversing a deposit that was already withdrawn is recorded (balance goes negative)", () =>
     withRollback(async (db) => {
       await seed(db);
       await act(db, as.accountant, insert(""), [ids.clientB, "capital_out", "50000.00", "2026-12-01"]);
       const dep = await firstEntry(db, ids.clientB, "capital_in");
-      expect((await act(db, as.accountant, reverse, [ids.clientB, "1", "2026-12-02", dep])).error).toMatch(/negative/);
+      expect((await act(db, as.accountant, reverse, [ids.clientB, "1", "2026-12-02", dep])).error).toBeNull();
+      expect(await balanceOf(db, ids.clientB)).toBe("-50000.00");
     }));
 });
 

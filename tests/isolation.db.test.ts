@@ -139,18 +139,21 @@ describe("clients cannot write anything", () => {
 });
 
 describe("staff-only and admin-only data", () => {
-  test("interest rates: hidden from clients; visible to accountant and admin (control)", () =>
+  test("interest rates: a client sees only their own; staff see all (control)", () =>
     withRollback(async (db) => {
       await seed(db);
-      expect((await act(db, as.clientA, "select 1 from public.interest_rates")).rows).toHaveLength(0);
+      const mine = await act(db, as.clientA, "select client_id from public.interest_rates");
+      expect(mine.rows).toEqual([{ client_id: ids.clientA }]);
+      expect((await act(db, as.clientA, "select 1 from public.interest_rates where client_id = $1", [ids.clientB])).rows).toHaveLength(0);
       expect((await act(db, as.accountant, "select 1 from public.interest_rates where client_id = any($1)", [seededClients])).rows).toHaveLength(3);
       expect((await act(db, as.admin, "select 1 from public.interest_rates where client_id = any($1)", [seededClients])).rows).toHaveLength(3);
     }));
 
-  test("only the admin sets interest rates", () =>
+  test("only the admin sets interest rates (not the client, not the accountant)", () =>
     withRollback(async (db) => {
       await seed(db);
       const sql = "insert into public.interest_rates (client_id, monthly_rate, effective_from) values ($1, 0.012, '2026-12-01')";
+      expect((await act(db, as.clientA, sql, [ids.clientA])).error).toMatch(/row-level security/);
       expect((await act(db, as.accountant, sql, [ids.clientA])).error).toMatch(/row-level security/);
       expect((await act(db, as.admin, sql, [ids.clientA])).error).toBeNull();
     }));
@@ -190,5 +193,25 @@ describe("disabling access", () => {
       expect((await act(db, as.clientB, "select 1 from public.ledger_entries")).rows.length).toBeGreaterThan(0);
       // Staff still see the disabled client's history.
       expect((await act(db, as.admin, "select 1 from public.ledger_entries where client_id = $1", [ids.clientA])).rows.length).toBeGreaterThan(0);
+    }));
+});
+
+describe("settings (timezone)", () => {
+  test("anyone can read the timezone; only the admin can change it", () =>
+    withRollback(async (db) => {
+      await seed(db);
+      expect((await act(db, as.anon, "select timezone from public.app_settings")).rows).toEqual([{ timezone: "Asia/Dubai" }]);
+      const upd = "update public.app_settings set timezone = 'Asia/Singapore' returning timezone";
+      expect((await act(db, as.anon, upd)).error).toMatch(/permission denied/);
+      expect((await act(db, as.clientA, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.accountant, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.admin, upd)).rows).toEqual([{ timezone: "Asia/Singapore" }]);
+    }));
+
+  test("an unknown timezone is refused; settings cannot be deleted", () =>
+    withRollback(async (db) => {
+      await seed(db);
+      expect((await act(db, as.admin, "update public.app_settings set timezone = 'Mars/Olympus'")).error).toMatch(/time zone/);
+      expect((await act(db, as.admin, "delete from public.app_settings")).error).toMatch(/permission denied/);
     }));
 });

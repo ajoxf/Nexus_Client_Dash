@@ -8,6 +8,7 @@
 // - monthly_rate(d) = the client's rate with the latest effective_from ≤ d.
 // - A whole month at a constant balance B and rate r gives exactly B × r.
 // - Rounded once, half-up to the cent, at the end of the month's sum.
+// - A zero or negative balance earns nothing that day (never negative interest).
 // - If any day has a positive balance but no rate, the month's figure is NOT measured (null → "—").
 // - The current month is computed up to the as-of date and flagged as partial.
 import { D, type Dec } from "./money";
@@ -73,7 +74,7 @@ export function interestForMonth(rows: LedgerRow[], rates: RateRow[], month: str
     if (day > lastDay) break;
     days++;
     const bal = balanceAt(live, day);
-    if (bal.isZero()) continue;
+    if (bal.lte(0)) continue; // no interest on a zero or negative balance
     const rate = rateOn(rates, day);
     if (!rate) {
       missingRate = true;

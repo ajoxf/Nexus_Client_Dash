@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireStaff } from "@/lib/viewer";
+import { getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getLedger } from "@/lib/data";
-import { formatDateTime, todayGST } from "@/lib/dates";
+import { formatDateTime, todayIn } from "@/lib/dates";
 import { csvRow } from "@/lib/csv";
 import { ENTRY_LABEL } from "@/components/ui";
 
@@ -10,6 +11,7 @@ import { ENTRY_LABEL } from "@/components/ui";
 // Data is read with the caller's own session, so row-level security applies as well.
 export async function GET(request: NextRequest) {
   await requireStaff(); // clients are redirected away and never receive a file
+  const tz = await getTimezone();
   const clientId = request.nextUrl.searchParams.get("client");
   if (!clientId || !/^[0-9a-f-]{36}$/i.test(clientId)) return new NextResponse("Not found", { status: 404 });
 
@@ -20,7 +22,7 @@ export async function GET(request: NextRequest) {
   const asc = [...ledger].reverse();
   const lines = [
     csvRow(["Nexus statement"]),
-    csvRow(["As of", formatDateTime(new Date())]),
+    csvRow(["As of", formatDateTime(new Date(), tz)]),
     csvRow(["Currency", balance.currency]),
     csvRow(["Capital balance", balance.balance]),
     csvRow(["Total paid in", balance.capital_in_total]),
@@ -38,14 +40,14 @@ export async function GET(request: NextRequest) {
         r.entry_type === "reversal" ? `Cancels ${r.reverses_id}` : r.reversed_by_id ? "Cancelled by a correction" : "",
         r.description ?? "",
         r.id,
-        formatDateTime(r.created_at),
+        formatDateTime(r.created_at, tz),
       ]),
     ),
   ];
   return new NextResponse("﻿" + lines.join("\r\n") + "\r\n", {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="nexus-statement-${todayGST()}.csv"`,
+      "content-disposition": `attachment; filename="nexus-statement-${todayIn(tz)}.csv"`,
       "cache-control": "private, no-store",
     },
   });

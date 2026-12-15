@@ -13,9 +13,15 @@ PSQL_SU=(psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres)
 export PGPASSWORD="${LOCAL_PG_SUPERUSER_PASSWORD:-postgres}"
 
 migrate() {
+  # Local bookkeeping of applied migrations (hosted Supabase keeps its own history).
+  "${PSQL_SU[@]}" -d "$LOCAL_DB_NAME" -c "create schema if not exists local_meta; create table if not exists local_meta.applied (name text primary key, at timestamptz default now())" >/dev/null 2>&1
   for f in supabase/migrations/*.sql; do
-    "${PSQL_SU[@]}" -d "$LOCAL_DB_NAME" -f "$f" >/dev/null
-    echo "applied $(basename "$f")"
+    name="$(basename "$f")"
+    done_already=$("${PSQL_SU[@]}" -At -d "$LOCAL_DB_NAME" -c "select 1 from local_meta.applied where name = '$name'")
+    [ "$done_already" = "1" ] && continue
+    "${PSQL_SU[@]}" -d "$LOCAL_DB_NAME" -1 -f "$f" >/dev/null
+    "${PSQL_SU[@]}" -d "$LOCAL_DB_NAME" -c "insert into local_meta.applied (name) values ('$name')" >/dev/null
+    echo "applied $name"
   done
   "${PSQL_SU[@]}" -d "$LOCAL_DB_NAME" -c "notify pgrst, 'reload schema'" >/dev/null || true
 }

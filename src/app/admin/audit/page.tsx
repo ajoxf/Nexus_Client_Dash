@@ -1,5 +1,6 @@
 import { Card, Shell } from "@/components/ui";
 import { requireAdmin } from "@/lib/viewer";
+import { getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getLogins } from "@/lib/logins";
 import { formatDateTime } from "@/lib/dates";
@@ -14,10 +15,11 @@ const ACTION: Record<string, string> = {
   enable_login: "Enabled a login",
   reset_two_factor: "Reset an authenticator",
 };
-const TABLE: Record<string, string> = { ledger_entries: "entry", clients: "client", interest_rates: "rate", profiles: "login" };
+const TABLE: Record<string, string> = { ledger_entries: "entry", clients: "client", interest_rates: "rate", profiles: "login", app_settings: "settings" };
 
 export default async function AuditPage() {
   const viewer = await requireAdmin();
+  const tz = await getTimezone();
   const sb = await createClient();
   const { data } = await sb.from("audit_log").select("id, at, actor, action, table_name, row_id, details").order("id", { ascending: false }).limit(200);
   const logins = await getLogins({});
@@ -40,7 +42,7 @@ export default async function AuditPage() {
             <tbody>
               {(data ?? []).map((a) => (
                 <tr key={a.id} className="border-b border-slate-100 last:border-0">
-                  <td className="whitespace-nowrap px-4 py-2 sm:pl-0">{formatDateTime(a.at)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 sm:pl-0">{formatDateTime(a.at, tz)}</td>
                   <td className="px-2 py-2">{a.actor ? who.get(a.actor) ?? "Unknown login" : "System"}</td>
                   <td className="px-2 py-2">
                     {ACTION[a.action] ?? a.action} {a.table_name ? TABLE[a.table_name] ?? a.table_name : ""}

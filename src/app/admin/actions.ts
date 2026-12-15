@@ -7,7 +7,8 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireAdmin, requireStaff } from "@/lib/viewer";
 import { friendlyDbError } from "@/lib/errors";
 import { D, parseAmount } from "@/lib/money";
-import { todayGST } from "@/lib/dates";
+import { isValidTimezone, todayIn } from "@/lib/dates";
+import { getTimezone } from "@/lib/settings";
 import type { FormState } from "@/components/forms";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,7 +54,7 @@ export async function addEntry(_: FormState, fd: FormData): Promise<FormState> {
   if (!["capital_in", "capital_out", "interest_payout"].includes(type)) return { error: "Choose the type of entry." };
   if (!amount) return { error: "Enter an amount greater than zero, with at most 2 decimals." };
   if (!ISO_DATE.test(valueDate)) return { error: "Choose the value date." };
-  if (valueDate > todayGST()) return { error: "The value date cannot be in the future (Gulf Standard Time)." };
+  if (valueDate > todayIn(await getTimezone())) return { error: "The value date cannot be in the future." };
   if (type === "interest_payout" && !/^\d{4}-\d{2}$/.test(month)) return { error: "Choose the month this interest payout is for." };
   if (description.length > 500) return { error: "Keep the note under 500 characters." };
   const sb = await createClient();
@@ -81,7 +82,7 @@ export async function reverseEntry(_: FormState, fd: FormData): Promise<FormStat
     client_id: orig.client_id,
     entry_type: "reversal",
     amount: orig.amount,
-    value_date: todayGST(),
+    value_date: todayIn(await getTimezone()),
     reverses_id: orig.id,
     description: "Correction of an entry made in error",
   });
@@ -176,4 +177,15 @@ export async function resetTwoFactor(_: FormState, fd: FormData): Promise<FormSt
   await audit(admin.userId, "reset_two_factor", userId);
   revalidatePath("/admin", "layout");
   return { ok: "Authenticator removed. They will be asked to set up a new one at their next sign-in." };
+}
+
+export async function setTimezone(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const tz = str(fd, "timezone");
+  if (!isValidTimezone(tz)) return { error: "Choose a timezone from the list." };
+  const sb = await createClient();
+  const { error } = await sb.from("app_settings").update({ timezone: tz }).eq("id", true);
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: "Timezone saved. All pages now show times in this timezone." };
 }

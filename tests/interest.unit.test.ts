@@ -78,6 +78,13 @@ describe("interest due for one month", () => {
     expect(s(interestForMonth([e("capital_in", "100000.00", "2026-11-16")], rates, "2026-11", "2026-12-15").due)).toBe("500.00");
   });
 
+  test("a negative balance earns nothing (never negative interest)", () => {
+    // Nov: 10,000 in on 1st, 15,000 out on 16th -> days 1–15 at +10,000, days 16–30 at −5,000
+    // interest = 1% × 10,000 × 15/30 = 50.00; the negative days add nothing
+    const rows = [e("capital_in", "10000.00", "2026-11-01"), e("capital_out", "15000.00", "2026-11-16")];
+    expect(s(interestForMonth(rows, onePct, "2026-11", "2026-12-15").due)).toBe("50.00");
+  });
+
   test("interest payouts do not change the balance used for interest", () => {
     const rows = [
       e("capital_in", "100000.00", "2026-10-01"),
