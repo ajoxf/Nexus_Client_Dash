@@ -33,7 +33,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
       {rows.map((r) => (
         <li key={r.id} className="py-3">
           <div className="flex items-baseline justify-between gap-3">
-            <span className={`inline-block border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${TONE[r.entry_type]}`}>{ENTRY_LABEL[r.entry_type]}</span>
+            <span className={`inline-block border px-1.5 py-0.5 label ${TONE[r.entry_type]}`}>{ENTRY_LABEL[r.entry_type]}</span>
             <span className={`num whitespace-nowrap font-medium ${r.reversed_by_id ? "text-slate-400 line-through" : ""}`}>{formatMoney(r.amount, r.currency)}</span>
           </div>
           <div className="mt-1 text-sm text-slate-600">{formatDate(r.value_date)}</div>
@@ -45,7 +45,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
     <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[560px] text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-200 text-left label text-slate-500">
             <th className="py-2 pr-2 font-medium">Date</th>
             <th className="px-2 py-2 font-medium">Type</th>
             <th className="px-2 py-2 text-right font-medium">Amount</th>
@@ -60,7 +60,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
               <tr key={r.id} className="border-b border-slate-100 align-top last:border-0">
                 <td className="whitespace-nowrap py-2 pr-2">{formatDate(r.value_date)}</td>
                 <td className="px-2 py-2">
-                  <span className={`inline-block whitespace-nowrap border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${TONE[r.entry_type]}`}>
+                  <span className={`inline-block whitespace-nowrap border px-1.5 py-0.5 label ${TONE[r.entry_type]}`}>
                     {ENTRY_LABEL[r.entry_type]}
                   </span>
                 </td>

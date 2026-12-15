@@ -18,7 +18,7 @@ export default async function StaffPage() {
         <Card title="Current staff" className="lg:col-span-3">
           {logins.map((l) => (
             <div key={l.userId}>
-              <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{l.role === "admin" ? "Admin" : "Accountant"}</span>
+              <span className="label text-slate-500">{l.role === "admin" ? "Admin" : "Accountant"}</span>
               <LoginRow l={l} selfId={viewer.userId} tz={tz} />
             </div>
           ))}

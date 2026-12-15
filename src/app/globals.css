@@ -7,7 +7,6 @@
  */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: var(--font-serif-display), "Iowan Old Style", Georgia, "Times New Roman", serif;
 
   /* House navy */
   --color-indigo-50: #eef2f7;
@@ -60,11 +59,23 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Table headings: small caps style, used by every data table. */
+/*
+ * One typeface (Inter) throughout. Every small heading (figure labels, card titles, table headings,
+ * form labels, tags) uses this one style, so they all look alike.
+ */
+@utility label {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 thead th {
   font-size: 0.6875rem;
-  letter-spacing: 0.08em;
+  line-height: 1rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 thead tr {
   border-bottom-color: var(--color-slate-300);

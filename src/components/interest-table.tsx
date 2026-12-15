@@ -10,7 +10,7 @@ export function InterestTable({ schedule, currency, today }: { schedule: MonthIn
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <table className="w-full min-w-[520px] text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-slate-200 text-left label text-slate-500">
               <th className="py-2 pr-2 font-medium">Month</th>
               <th className="px-2 py-2 text-right font-medium">Due</th>
               <th className="px-2 py-2 text-right font-medium">Paid</th>

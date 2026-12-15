@@ -99,7 +99,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
 
         <Card title="Monthly interest rate" className="lg:col-span-2">
           <p className="text-sm">
-            Now: <span className="num font-serif text-2xl font-semibold text-indigo-950">{formatRate(rateOn(rates, today))}</span> per month
+            Now: <span className="num text-2xl font-semibold text-indigo-950">{formatRate(rateOn(rates, today))}</span> per month
           </p>
           <ul className="mt-2 space-y-1 text-sm text-slate-600">
             {rates.map((r) => (

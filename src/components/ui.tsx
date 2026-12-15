@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { NavLinks } from "./nav-links";
 
-/** Wordmark: letter-spaced serif with a thin brass rule. */
+/** Wordmark: letter-spaced capitals with a thin brass rule. */
 export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "sm" | "md" | "lg" }) {
   const text = tone === "light" ? "text-white" : "text-indigo-900";
   const sz = size === "lg" ? "text-2xl tracking-[0.32em]" : size === "sm" ? "text-sm tracking-[0.28em]" : "text-lg tracking-[0.3em]";
   return (
-    <span className={`inline-flex flex-col items-start gap-1 font-serif font-semibold leading-none ${text} ${sz}`}>
+    <span className={`inline-flex flex-col items-start gap-1 font-semibold leading-none ${text} ${sz}`}>
       NEXUS
       <span aria-hidden className={`h-px w-8 ${tone === "light" ? "bg-brass-300" : "bg-brass-500"}`} />
     </span>
@@ -23,7 +23,7 @@ export function Shell({ nav, roleLabel, children }: { nav: NavItem[]; roleLabel:
           <Link href="/" className="pb-4"><Brand tone="light" /></Link>
           <NavLinks items={nav} />
           <div className="ml-auto flex items-center gap-4 pb-4 text-sm">
-            <span className="border border-white/25 px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.12em] text-white/80">{roleLabel}</span>
+            <span className="border border-white/25 px-2 py-0.5 label text-white/80">{roleLabel}</span>
             <a href="/logout" className="text-white/75 hover:text-white">Sign out</a>
           </div>
         </div>
@@ -34,15 +34,15 @@ export function Shell({ nav, roleLabel, children }: { nav: NavItem[]; roleLabel:
   );
 }
 
-/** Page title block: small eyebrow, serif title, "as of" line, optional actions on the right. */
+/** Page title block: small eyebrow, title, "as of" line, optional actions on the right. */
 export function PageHeader({ eyebrow, title, asOf, actions, badge }: {
   eyebrow?: string; title: React.ReactNode; asOf?: string; actions?: React.ReactNode; badge?: React.ReactNode;
 }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
       <div>
-        {eyebrow && <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brass-700">{eyebrow}</div>}
-        <h1 className="font-serif text-2xl font-semibold text-indigo-950 sm:text-3xl">
+        {eyebrow && <div className="mb-1.5 label text-brass-700">{eyebrow}</div>}
+        <h1 className="text-2xl font-semibold text-indigo-950 sm:text-3xl">
           {title}
           {badge}
         </h1>
@@ -60,7 +60,7 @@ export function AuthCard({ title, children }: { title: string; children: React.R
         <Brand tone="light" size="lg" />
         <div className="max-w-sm">
           <div className="mb-4 h-px w-12 bg-brass-300" />
-          <p className="font-serif text-2xl leading-snug text-white/95">Client accounts</p>
+          <p className="text-2xl leading-snug text-white/95">Client accounts</p>
           <p className="mt-3 text-sm leading-relaxed text-white/65">
             View your capital balance, interest and account activity. Sign-in requires your password and a code from your authenticator app.
           </p>
@@ -71,7 +71,7 @@ export function AuthCard({ title, children }: { title: string; children: React.R
       <div className="flex flex-col items-center justify-center px-4 py-14 sm:px-8">
         <div className="w-full max-w-sm">
           <div className="mb-10 lg:hidden"><Brand size="lg" /></div>
-          <h1 className="font-serif text-2xl font-semibold text-indigo-950">{title}</h1>
+          <h1 className="text-2xl font-semibold text-indigo-950">{title}</h1>
           <div className="mt-2 mb-7 h-px w-10 bg-brass-500" />
           {children}
         </div>
@@ -85,7 +85,7 @@ export function Card({ title, children, className = "", actions }: { title?: str
     <section className={`border border-slate-200 bg-white ${className}`}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-700">{title}</h2>
+          <h2 className="label text-slate-700">{title}</h2>
           {actions}
         </div>
       )}
@@ -102,8 +102,8 @@ export function StatGrid({ children, className = "" }: { children: React.ReactNo
 export function Stat({ label, value, sub, emphasis = false, className = "" }: { label: string; value: string; sub?: string; emphasis?: boolean; className?: string }) {
   return (
     <div className={`bg-white px-5 py-5 ${emphasis ? "border-l-[3px] border-l-indigo-800" : ""} ${className}`}>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</div>
-      <div className={`num mt-2 whitespace-nowrap text-indigo-950 ${emphasis ? "font-serif text-[1.75rem] font-semibold leading-tight" : "text-xl font-semibold"}`}>{value}</div>
+      <div className="label text-slate-500">{label}</div>
+      <div className={`num mt-2 whitespace-nowrap text-indigo-950 ${emphasis ? "text-[1.75rem] font-semibold leading-tight" : "text-xl font-semibold"}`}>{value}</div>
       {sub && <div className="mt-1.5 text-xs text-slate-500">{sub}</div>}
     </div>
   );
@@ -111,7 +111,7 @@ export function Stat({ label, value, sub, emphasis = false, className = "" }: { 
 
 export function Badge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "muted" }) {
   return (
-    <span className={`ml-3 inline-block border px-2 py-0.5 align-middle font-sans text-[11px] font-semibold uppercase tracking-[0.1em] ${tone === "muted" ? "border-slate-300 text-slate-500" : "border-indigo-200 text-indigo-700"}`}>
+    <span className={`ml-3 inline-block border px-2 py-0.5 align-middle font-sans label ${tone === "muted" ? "border-slate-300 text-slate-500" : "border-indigo-200 text-indigo-700"}`}>
       {children}
     </span>
   );
@@ -119,7 +119,7 @@ export function Badge({ children, tone = "neutral" }: { children: React.ReactNod
 
 export const inputCls =
   "w-full rounded-sm border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-700 focus:outline-none focus:ring-1 focus:ring-indigo-700";
-export const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600";
+export const labelCls = "mb-1.5 block label text-slate-600";
 export const buttonCls =
   "inline-flex items-center justify-center rounded-sm bg-indigo-800 px-5 py-2.5 text-sm font-medium tracking-wide text-white transition-colors hover:bg-indigo-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60";
 export const secondaryButtonCls =

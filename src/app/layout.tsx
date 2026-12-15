@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { getTimezone } from "@/lib/settings";
 import { tzLabel, tzOffset } from "@/lib/dates";
 import { Brand } from "@/components/ui";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif-display", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Nexus",
@@ -17,7 +16,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const tz = await getTimezone();
   return (
-    <html lang="en" className={`h-full antialiased ${inter.variable} ${serif.variable}`}>
+    <html lang="en" className={`h-full antialiased ${inter.variable}`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <div className="flex-1">{children}</div>
         <footer className="border-t border-slate-200 bg-white">

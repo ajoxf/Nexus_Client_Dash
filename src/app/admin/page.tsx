@@ -59,7 +59,7 @@ export default async function AdminHome() {
           <div className="-mx-4 overflow-x-auto sm:mx-0">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr className="border-b border-slate-200 text-left label text-slate-500">
                   <th className="px-4 py-2 font-medium sm:pl-0">Client</th>
                   <th className="px-2 py-2 text-right font-medium">Capital balance</th>
                   <th className="px-2 py-2 text-right font-medium">Rate / month</th>
@@ -75,7 +75,7 @@ export default async function AdminHome() {
                   <tr key={c.id} className={`border-b border-slate-100 last:border-0 hover:bg-slate-50 ${c.is_active ? "" : "text-slate-400"}`}>
                     <td className="px-4 py-2 sm:pl-0">
                       <Link href={`/admin/clients/${c.id}`} className="font-medium text-indigo-800 underline-offset-4 hover:underline">{c.display_name}</Link>
-                      {!c.is_active && <span className="ml-2 border border-slate-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">Disabled</span>}
+                      {!c.is_active && <span className="ml-2 border border-slate-300 px-1.5 py-0.5 label">Disabled</span>}
                     </td>
                     <td className={`num whitespace-nowrap px-2 py-2 text-right ${b && b.balance.startsWith("-") ? "text-red-700" : ""}`}>{formatMoney(b?.balance, b?.currency)}</td>
                     <td className="num whitespace-nowrap px-2 py-2 text-right">{formatRate(rate)}</td>
