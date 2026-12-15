@@ -20,8 +20,8 @@ export function SubmitButton({ children, className = buttonCls }: { children: Re
 }
 
 export function FormMessage({ state }: { state: FormState }) {
-  if (state?.error) return <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>;
-  if (state?.ok) return <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{state.ok}</p>;
+  if (state?.error) return <p role="alert" className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>;
+  if (state?.ok) return <p role="status" className="border-l-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{state.ok}</p>;
   return null;
 }
 

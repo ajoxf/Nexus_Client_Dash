@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Card, Shell, Stat, inputCls, labelCls, secondaryButtonCls } from "@/components/ui";
+import { Badge, Card, PageHeader, Shell, Stat, StatGrid, inputCls, labelCls, secondaryButtonCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { LedgerTable } from "@/components/ledger-table";
 import { InterestTable } from "@/components/interest-table";
@@ -35,15 +35,12 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
 
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">
-            {client.display_name}
-            {!client.is_active && <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium text-slate-600">Disabled</span>}
-          </h1>
-          <p className="text-sm text-slate-500">As of {formatDateTime(new Date(), tz)}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <PageHeader
+        eyebrow="Client account"
+        title={client.display_name}
+        badge={!client.is_active ? <Badge tone="muted">Disabled</Badge> : undefined}
+        asOf={formatDateTime(new Date(), tz)}
+        actions={<>
           <a href={`/statement?client=${id}`} className={secondaryButtonCls}>Download statement (CSV)</a>
           {isAdmin && (
             <ActionForm action={setClientActive} confirmText={client.is_active ? "Disable this client? Their login will no longer see any data." : "Re-enable this client?"}>
@@ -52,18 +49,18 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
               <SubmitButton className={secondaryButtonCls}>{client.is_active ? "Disable client" : "Re-enable client"}</SubmitButton>
             </ActionForm>
           )}
-        </div>
-      </div>
+        </>}
+      />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <Stat emphasis label="Capital balance" value={formatMoney(balance?.balance, cur)}
           sub={balance?.last_entry_date ? `Latest movement ${formatDate(balance.last_entry_date)}` : "No movements yet"} />
         <Stat label="Total paid in" value={formatMoney(balance?.capital_in_total, cur)} />
         <Stat label="Total withdrawn" value={formatMoney(balance?.capital_out_total, cur)} />
         <Stat label="Interest paid" value={formatMoney(balance?.interest_paid_total, cur)} sub="Total to date" />
-      </div>
+      </StatGrid>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-5">
+      <div className="mt-8 grid gap-6 lg:grid-cols-5">
         <Card title="Add an entry" className="lg:col-span-3">
           <ActionForm action={addEntry} resetOnSuccess className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="client_id" value={id} />
@@ -102,7 +99,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
 
         <Card title="Monthly interest rate" className="lg:col-span-2">
           <p className="text-sm">
-            Now: <span className="num text-lg font-semibold">{formatRate(rateOn(rates, today))}</span> per month
+            Now: <span className="num font-serif text-2xl font-semibold text-indigo-950">{formatRate(rateOn(rates, today))}</span> per month
           </p>
           <ul className="mt-2 space-y-1 text-sm text-slate-600">
             {rates.map((r) => (
@@ -127,12 +124,12 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
         </Card>
       </div>
 
-      <Card title="Interest due" className="mt-6">
+      <Card title="Interest due" className="mt-8">
         <InterestTable schedule={schedule} currency={cur} today={today} />
         <p className="mt-1 text-xs text-slate-500">The client sees this same table on their page.</p>
       </Card>
 
-      <Card title="Entries" className="mt-6">
+      <Card title="Entries" className="mt-8">
         <LedgerTable
           rows={ledger}
           action={(r) =>
@@ -147,7 +144,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
       </Card>
 
       {isAdmin && (
-        <Card title="Client login" className="mt-6">
+        <Card title="Client login" className="mt-8">
           {logins.map((l) => <LoginRow key={l.userId} l={l} selfId={viewer.userId} tz={tz} />)}
           {logins.length === 0 && (
             <ActionForm action={inviteClientLogin} className="flex flex-col gap-3 sm:max-w-md">

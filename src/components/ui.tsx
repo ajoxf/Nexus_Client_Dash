@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { NavLinks } from "./nav-links";
 
-export function Brand() {
+/** Wordmark: letter-spaced serif with a thin brass rule. */
+export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "sm" | "md" | "lg" }) {
+  const text = tone === "light" ? "text-white" : "text-indigo-900";
+  const sz = size === "lg" ? "text-2xl tracking-[0.32em]" : size === "sm" ? "text-sm tracking-[0.28em]" : "text-lg tracking-[0.3em]";
   return (
-    <span className="inline-flex items-center gap-2 font-semibold tracking-tight text-slate-900">
-      <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-indigo-700 text-sm text-white">N</span>
-      Nexus
+    <span className={`inline-flex flex-col items-start gap-1 font-serif font-semibold leading-none ${text} ${sz}`}>
+      NEXUS
+      <span aria-hidden className={`h-px w-8 ${tone === "light" ? "bg-brass-300" : "bg-brass-500"}`} />
     </span>
   );
 }
@@ -14,63 +18,112 @@ type NavItem = { href: string; label: string };
 export function Shell({ nav, roleLabel, children }: { nav: NavItem[]; roleLabel: string; children: React.ReactNode }) {
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/"><Brand /></Link>
-          <nav className="flex flex-wrap gap-4 text-sm">
-            {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="text-slate-600 hover:text-slate-900">{n.label}</Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{roleLabel}</span>
-            <a href="/logout" className="text-slate-600 hover:text-slate-900">Sign out</a>
+      <header className="bg-indigo-900 text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-10 gap-y-3 px-4 pt-4 sm:px-6">
+          <Link href="/" className="pb-4"><Brand tone="light" /></Link>
+          <NavLinks items={nav} />
+          <div className="ml-auto flex items-center gap-4 pb-4 text-sm">
+            <span className="border border-white/25 px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.12em] text-white/80">{roleLabel}</span>
+            <a href="/logout" className="text-white/75 hover:text-white">Sign out</a>
           </div>
         </div>
+        <div aria-hidden className="h-[3px] bg-brass-500" />
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
     </>
+  );
+}
+
+/** Page title block: small eyebrow, serif title, "as of" line, optional actions on the right. */
+export function PageHeader({ eyebrow, title, asOf, actions, badge }: {
+  eyebrow?: string; title: React.ReactNode; asOf?: string; actions?: React.ReactNode; badge?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+      <div>
+        {eyebrow && <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brass-700">{eyebrow}</div>}
+        <h1 className="font-serif text-2xl font-semibold text-indigo-950 sm:text-3xl">
+          {title}
+          {badge}
+        </h1>
+        {asOf && <p className="mt-1.5 text-sm text-slate-500">As of {asOf}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
   );
 }
 
 export function AuthCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-6 px-4 py-16">
-      <Brand />
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-4 text-lg font-semibold">{title}</h1>
-        {children}
+    <main className="grid min-h-[calc(100vh-7rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-indigo-900 p-12 text-white lg:flex">
+        <Brand tone="light" size="lg" />
+        <div className="max-w-sm">
+          <div className="mb-4 h-px w-12 bg-brass-300" />
+          <p className="font-serif text-2xl leading-snug text-white/95">Client accounts</p>
+          <p className="mt-3 text-sm leading-relaxed text-white/65">
+            View your capital balance, interest and account activity. Sign-in requires your password and a code from your authenticator app.
+          </p>
+        </div>
+        <div aria-hidden className="absolute -right-24 -bottom-24 h-72 w-72 rounded-full border border-white/10" />
+        <div aria-hidden className="absolute -right-8 -bottom-40 h-72 w-72 rounded-full border border-white/5" />
+      </aside>
+      <div className="flex flex-col items-center justify-center px-4 py-14 sm:px-8">
+        <div className="w-full max-w-sm">
+          <div className="mb-10 lg:hidden"><Brand size="lg" /></div>
+          <h1 className="font-serif text-2xl font-semibold text-indigo-950">{title}</h1>
+          <div className="mt-2 mb-7 h-px w-10 bg-brass-500" />
+          {children}
+        </div>
       </div>
     </main>
   );
 }
 
-export function Card({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
+export function Card({ title, children, className = "", actions }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
-      {title && <h2 className="mb-3 text-sm font-semibold text-slate-700">{title}</h2>}
-      {children}
+    <section className={`border border-slate-200 bg-white ${className}`}>
+      {title && (
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-700">{title}</h2>
+          {actions}
+        </div>
+      )}
+      <div className="p-4 sm:px-6 sm:py-5">{children}</div>
     </section>
   );
 }
 
-export function Stat({ label, value, sub, emphasis = false }: { label: string; value: string; sub?: string; emphasis?: boolean }) {
+/** A row of figures sharing one frame, separated by hairlines. */
+export function StatGrid({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`grid gap-px border border-slate-200 bg-slate-200 ${className}`}>{children}</div>;
+}
+
+export function Stat({ label, value, sub, emphasis = false, className = "" }: { label: string; value: string; sub?: string; emphasis?: boolean; className?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`num mt-1 ${emphasis ? "whitespace-nowrap text-2xl font-semibold" : "whitespace-nowrap text-lg font-semibold"}`}>{value}</div>
-      {sub && <div className="mt-1 text-xs text-slate-500">{sub}</div>}
+    <div className={`bg-white px-5 py-5 ${emphasis ? "border-l-[3px] border-l-indigo-800" : ""} ${className}`}>
+      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</div>
+      <div className={`num mt-2 whitespace-nowrap text-indigo-950 ${emphasis ? "font-serif text-[1.75rem] font-semibold leading-tight" : "text-xl font-semibold"}`}>{value}</div>
+      {sub && <div className="mt-1.5 text-xs text-slate-500">{sub}</div>}
     </div>
   );
 }
 
+export function Badge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "muted" }) {
+  return (
+    <span className={`ml-3 inline-block border px-2 py-0.5 align-middle font-sans text-[11px] font-semibold uppercase tracking-[0.1em] ${tone === "muted" ? "border-slate-300 text-slate-500" : "border-indigo-200 text-indigo-700"}`}>
+      {children}
+    </span>
+  );
+}
+
 export const inputCls =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-200";
-export const labelCls = "mb-1 block text-sm font-medium text-slate-700";
+  "w-full rounded-sm border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-700 focus:outline-none focus:ring-1 focus:ring-indigo-700";
+export const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600";
 export const buttonCls =
-  "inline-flex items-center justify-center rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-sm bg-indigo-800 px-5 py-2.5 text-sm font-medium tracking-wide text-white transition-colors hover:bg-indigo-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60";
 export const secondaryButtonCls =
-  "inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50";
+  "inline-flex items-center justify-center rounded-sm border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-700 hover:text-indigo-800";
 
 export const ENTRY_LABEL: Record<string, string> = {
   capital_in: "Capital paid in",

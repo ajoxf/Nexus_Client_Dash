@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, Shell, Stat, buttonCls } from "@/components/ui";
+import { Card, PageHeader, Shell, Stat, StatGrid, buttonCls } from "@/components/ui";
 import { requireStaff } from "@/lib/viewer";
 import { getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
@@ -35,25 +35,24 @@ export default async function AdminHome() {
 
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Clients</h1>
-          <p className="text-sm text-slate-500">As of {formatDateTime(new Date(), tz)}</p>
-        </div>
-        {viewer.role === "admin" && <Link href="/admin/new" className={buttonCls}>Add client</Link>}
-      </div>
+      <PageHeader
+        eyebrow="Overview"
+        title="Clients"
+        asOf={formatDateTime(new Date(), tz)}
+        actions={viewer.role === "admin" ? <Link href="/admin/new" className={buttonCls}>Add client</Link> : undefined}
+      />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+      <StatGrid className="mb-8 sm:grid-cols-3">
+        <Stat emphasis label="Total capital (active)" value={formatMoney(totalBalance, "USD")} />
         <Stat label="Active clients" value={String(active.length)} />
-        <Stat label="Total capital (active)" value={formatMoney(totalBalance, "USD")} />
         <Stat
           label={`Interest outstanding, ${formatMonth(lastMonth)}`}
           value={outstandingKnown ? formatMoney(totalOutstanding, "USD") : "—"}
           sub={outstandingKnown ? "Due minus paid, all active clients" : "Some clients have no rate set for that month"}
         />
-      </div>
+      </StatGrid>
 
-      <Card>
+      <Card title="Client accounts">
         {rows.length === 0 ? (
           <p className="text-sm text-slate-500">No clients yet.</p>
         ) : (
@@ -73,10 +72,10 @@ export default async function AdminHome() {
               </thead>
               <tbody>
                 {rows.map(({ c, b, rate, last, current }) => (
-                  <tr key={c.id} className={`border-b border-slate-100 last:border-0 ${c.is_active ? "" : "text-slate-400"}`}>
+                  <tr key={c.id} className={`border-b border-slate-100 last:border-0 hover:bg-slate-50 ${c.is_active ? "" : "text-slate-400"}`}>
                     <td className="px-4 py-2 sm:pl-0">
-                      <Link href={`/admin/clients/${c.id}`} className="font-medium text-indigo-700 hover:underline">{c.display_name}</Link>
-                      {!c.is_active && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs">Disabled</span>}
+                      <Link href={`/admin/clients/${c.id}`} className="font-medium text-indigo-800 underline-offset-4 hover:underline">{c.display_name}</Link>
+                      {!c.is_active && <span className="ml-2 border border-slate-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">Disabled</span>}
                     </td>
                     <td className={`num whitespace-nowrap px-2 py-2 text-right ${b && b.balance.startsWith("-") ? "text-red-700" : ""}`}>{formatMoney(b?.balance, b?.currency)}</td>
                     <td className="num whitespace-nowrap px-2 py-2 text-right">{formatRate(rate)}</td>

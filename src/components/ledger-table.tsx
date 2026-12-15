@@ -4,10 +4,10 @@ import type { LedgerViewRow } from "@/lib/data";
 import { ENTRY_LABEL } from "./ui";
 
 const TONE: Record<string, string> = {
-  capital_in: "bg-emerald-50 text-emerald-700",
-  capital_out: "bg-amber-50 text-amber-800",
-  interest_payout: "bg-indigo-50 text-indigo-700",
-  reversal: "bg-slate-100 text-slate-600",
+  capital_in: "border-emerald-700/30 text-emerald-700",
+  capital_out: "border-amber-700/40 text-amber-800",
+  interest_payout: "border-indigo-700/30 text-indigo-700",
+  reversal: "border-slate-300 text-slate-500",
 };
 
 export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode }) {
@@ -33,7 +33,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
       {rows.map((r) => (
         <li key={r.id} className="py-3">
           <div className="flex items-baseline justify-between gap-3">
-            <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${TONE[r.entry_type]}`}>{ENTRY_LABEL[r.entry_type]}</span>
+            <span className={`inline-block border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${TONE[r.entry_type]}`}>{ENTRY_LABEL[r.entry_type]}</span>
             <span className={`num whitespace-nowrap font-medium ${r.reversed_by_id ? "text-slate-400 line-through" : ""}`}>{formatMoney(r.amount, r.currency)}</span>
           </div>
           <div className="mt-1 text-sm text-slate-600">{formatDate(r.value_date)}</div>
@@ -60,7 +60,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
               <tr key={r.id} className="border-b border-slate-100 align-top last:border-0">
                 <td className="whitespace-nowrap py-2 pr-2">{formatDate(r.value_date)}</td>
                 <td className="px-2 py-2">
-                  <span className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${TONE[r.entry_type]}`}>
+                  <span className={`inline-block whitespace-nowrap border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${TONE[r.entry_type]}`}>
                     {ENTRY_LABEL[r.entry_type]}
                   </span>
                 </td>

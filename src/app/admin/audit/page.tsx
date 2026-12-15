@@ -1,4 +1,4 @@
-import { Card, Shell } from "@/components/ui";
+import { Card, PageHeader, Shell } from "@/components/ui";
 import { requireAdmin } from "@/lib/viewer";
 import { getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
@@ -26,9 +26,8 @@ export default async function AuditPage() {
   const who = new Map(logins.map((l) => [l.userId, l.email]));
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
-      <h1 className="mb-1 text-xl font-semibold">Audit log</h1>
-      <p className="mb-4 text-sm text-slate-500">Latest 200 events. Records cannot be edited.</p>
-      <Card>
+      <PageHeader eyebrow="Administration" title="Audit log" asOf={formatDateTime(new Date(), tz)} />
+      <Card title="Latest 200 events · records cannot be edited">
         <div className="-mx-4 overflow-x-auto sm:mx-0">
           <table className="w-full min-w-[640px] text-sm">
             <thead>

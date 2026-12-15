@@ -28,6 +28,7 @@ migrate() {
 
 stop() {
   docker rm -f nexus-gotrue nexus-postgrest nexus-mailpit >/dev/null 2>&1 || true
+  pkill -f "postgrest$" 2>/dev/null || true
   pkill -f scripts/local/gateway.mjs >/dev/null 2>&1 || true
 }
 
@@ -77,12 +78,18 @@ case "${1:-}" in
     curl -sf http://127.0.0.1:9999/health >/dev/null || { docker logs nexus-gotrue 2>&1 | tail -20; exit 1; }
     echo "auth server up"
     migrate
-    docker run -d --name nexus-postgrest --network host \
-      -e PGRST_DB_URI="postgres://authenticator:$LOCAL_AUTHENTICATOR_PASSWORD@127.0.0.1:5432/$LOCAL_DB_NAME" \
-      -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
-      -e PGRST_JWT_SECRET="$LOCAL_JWT_SECRET" -e PGRST_SERVER_PORT=54331 -e PGRST_SERVER_HOST=127.0.0.1 \
-      -e PGRST_DB_USE_LEGACY_GUCS=false \
-      postgrest/postgrest:v16.7 >/dev/null
+    export PGRST_DB_URI="postgres://authenticator:$LOCAL_AUTHENTICATOR_PASSWORD@127.0.0.1:5432/$LOCAL_DB_NAME" \
+      PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$LOCAL_JWT_SECRET" \
+      PGRST_SERVER_PORT=54331 PGRST_SERVER_HOST=127.0.0.1 PGRST_DB_USE_LEGACY_GUCS=false
+    if [ -n "${POSTGREST_BIN:-}" ]; then
+      # Same PostgREST version as a single binary (GitHub release), for when the image cannot be pulled.
+      (nohup "$POSTGREST_BIN" >/tmp/nexus-postgrest.log 2>&1 &)
+    else
+      docker run -d --name nexus-postgrest --network host \
+        -e PGRST_DB_URI -e PGRST_DB_SCHEMAS -e PGRST_DB_ANON_ROLE -e PGRST_JWT_SECRET \
+        -e PGRST_SERVER_PORT -e PGRST_SERVER_HOST -e PGRST_DB_USE_LEGACY_GUCS \
+        postgrest/postgrest:v16.7 >/dev/null
+    fi
     (nohup node scripts/local/gateway.mjs >/tmp/nexus-gateway.log 2>&1 &)
     sleep 2
     curl -s -o /dev/null -w "gateway rest status %{http_code}\n" "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY"

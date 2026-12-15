@@ -1,4 +1,4 @@
-import { Card, Shell, inputCls, labelCls } from "@/components/ui";
+import { Card, PageHeader, Shell, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { requireAdmin } from "@/lib/viewer";
 import { getTimezone } from "@/lib/settings";
@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   const now = new Date();
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
-      <h1 className="mb-4 text-xl font-semibold">Settings</h1>
+      <PageHeader eyebrow="Administration" title="Settings" />
       <Card title="Timezone" className="max-w-xl">
         <p className="mb-4 text-sm text-slate-600">
           Used for every time shown, for &ldquo;today&rdquo;, and for refusing future-dated entries.

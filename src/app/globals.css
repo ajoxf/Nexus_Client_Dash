@@ -1,9 +1,71 @@
 @import "tailwindcss";
 
+/*
+ * Nexus house style: institutional and quiet.
+ * The stock Tailwind scales used across the app are re-pointed here, so every page picks up the
+ * same palette: "indigo" is the house navy, "slate" a warm neutral, and the status colours are muted.
+ */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-serif-display), "Iowan Old Style", Georgia, "Times New Roman", serif;
+
+  /* House navy */
+  --color-indigo-50: #eef2f7;
+  --color-indigo-100: #dce3ee;
+  --color-indigo-200: #b9c6da;
+  --color-indigo-300: #8ea2c0;
+  --color-indigo-400: #5f7ba2;
+  --color-indigo-500: #3e5c86;
+  --color-indigo-600: #2a4670;
+  --color-indigo-700: #1c355b;
+  --color-indigo-800: #142a4a;
+  --color-indigo-900: #0e1f38;
+  --color-indigo-950: #091428;
+
+  /* Warm neutral (paper and ink) */
+  --color-slate-50: #f7f6f3;
+  --color-slate-100: #efede8;
+  --color-slate-200: #e2dfd8;
+  --color-slate-300: #ccc8bf;
+  --color-slate-400: #a29d92;
+  --color-slate-500: #77726a;
+  --color-slate-600: #5a564f;
+  --color-slate-700: #403d38;
+  --color-slate-800: #2b2926;
+  --color-slate-900: #1c1b19;
+
+  /* Brass accent, used sparingly for rules */
+  --color-brass-300: #d6c39b;
+  --color-brass-500: #a88b57;
+  --color-brass-700: #7d6638;
+
+  /* Muted status colours */
+  --color-emerald-50: #eef4f0;
+  --color-emerald-700: #2f6b4f;
+  --color-amber-50: #f7f1e4;
+  --color-amber-700: #8a6a2f;
+  --color-amber-800: #6f5524;
+  --color-red-50: #f8eded;
+  --color-red-700: #9b2c2c;
+
+  /* Squarer corners, no drop shadows */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --shadow-sm: 0 0 #0000;
 }
 
 .num {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Table headings: small caps style, used by every data table. */
+thead th {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+thead tr {
+  border-bottom-color: var(--color-slate-300);
 }

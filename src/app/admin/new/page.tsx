@@ -1,4 +1,4 @@
-import { Card, Shell, inputCls, labelCls } from "@/components/ui";
+import { Card, PageHeader, Shell, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { DateInput } from "@/components/date-input";
 import { requireAdmin } from "@/lib/viewer";
@@ -12,8 +12,8 @@ export default async function NewClientPage() {
   const tz = await getTimezone();
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
-      <h1 className="mb-4 text-xl font-semibold">Add client</h1>
-      <Card className="max-w-lg">
+      <PageHeader eyebrow="Clients" title="Add client" />
+      <Card title="Client details" className="max-w-xl">
         <ActionForm action={createClientAccount} className="flex flex-col gap-4">
           <div>
             <label htmlFor="display_name" className={labelCls}>Client name</label>
