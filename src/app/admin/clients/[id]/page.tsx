@@ -169,6 +169,7 @@ export default async function ClientDetail({ params, searchParams }: {
       <Card title="Entries" className="mt-8">
         <LedgerTable
           rows={ledger}
+          accrued={schedule}
           action={closed ? undefined : (r) =>
             r.entry_type !== "reversal" && !r.reversed_by_id ? (
               <span className="flex justify-end gap-3 whitespace-nowrap">

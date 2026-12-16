@@ -146,4 +146,5 @@ export const ENTRY_LABEL: Record<string, string> = {
   capital_out: "Withdrawal",
   interest_payout: "Interest paid",
   reversal: "Correction",
+  interest_accrued: "Interest accrued",
 };

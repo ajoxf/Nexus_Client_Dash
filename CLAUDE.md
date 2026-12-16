@@ -39,6 +39,11 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   withdrawals count from their own value dates. "Average" is never shown to users. Every month has a "How it's
   worked out" breakdown: each run of days at one balance, the change that started it, and the interest accrued
   on it (balance × rate × days). An unpaid or unfinished month shows "—", not 0%. Simple, not compounded.
+- **Transactions are a bank statement** (owner's decision, 16 Dec 2026), client and staff: Debit / Credit / Balance.
+  Deposit = credit, withdrawal = debit, "Interest accrued" = a credit line per month (worked out, not stored; dated
+  the month end, the current month to today), interest paid out = debit. Balance = capital + interest not yet paid
+  out ("Account balance"); the capital balance is shown separately. A month whose interest cannot be measured makes
+  later balances "—".
 - **Edits:** staff see the full trail: the cancelled entry (struck through), the correction that cancels it (signed
   amount), and the new entry. Clients see only entries that count, with no trace of edits: an
   edited entry shows as its corrected version only; cancelled entries and corrections are left out (owner's

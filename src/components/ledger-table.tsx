@@ -1,37 +1,71 @@
 import { formatDate, formatMonth } from "@/lib/dates";
 import { D, formatAmount, formatMoney, sharedCurrency, type Dec } from "@/lib/money";
 import type { LedgerViewRow } from "@/lib/data";
+import type { MonthInterest } from "@/lib/interest";
 import { ENTRY_LABEL, MoneyTh } from "./ui";
 
 /**
- * What an entry does to the capital balance: a deposit adds (credit), a withdrawal takes away (debit), a correction
- * undoes its original on its own date, an interest payout changes nothing (it is paid out).
+ * What a line does to the statement balance (bank-statement style, owner's decision 16 Dec 2026):
+ *   deposit +, withdrawal −, interest accrued + (one line per month), interest paid out −,
+ *   a correction undoes its original on its own date.
+ * Statement balance = deposits − withdrawals + interest accrued − interest paid out = capital + unpaid interest.
  */
-export function effect(r: Pick<LedgerViewRow, "entry_type" | "effective_type" | "amount">): Dec {
+export function effect(r: { entry_type: string; effective_type: string; amount: string }): Dec {
   const a = new D(r.amount);
-  if (r.entry_type === "capital_in") return a;
-  if (r.entry_type === "capital_out") return a.negated();
-  if (r.entry_type === "reversal") return r.effective_type === "capital_in" ? a.negated() : r.effective_type === "capital_out" ? a : new D(0);
-  return new D(0);
+  const sign: Record<string, number> = { capital_in: 1, capital_out: -1, interest_payout: -1, interest_accrued: 1 };
+  if (r.entry_type === "reversal") return a.times(-(sign[r.effective_type] ?? 0));
+  return a.times(sign[r.entry_type] ?? 0);
 }
 
-/** Balance after each entry, in date order (value date, then the time it was recorded). */
-export function runningBalance(rows: LedgerViewRow[]): Map<string, Dec> {
+/**
+ * Balance after each line, in date order (value date, then the time it was recorded). A line whose amount is not
+ * measured (interest accrued with no rate) makes every later balance "—" (null), never a partial sum.
+ */
+export function runningBalance(rows: StatementRow[]): Map<string, Dec | null> {
   const sorted = [...rows].sort((x, y) => (x.value_date + x.created_at).localeCompare(y.value_date + y.created_at));
-  const out = new Map<string, Dec>();
-  let bal = new D(0);
+  const out = new Map<string, Dec | null>();
+  let bal: Dec | null = new D(0);
   for (const r of sorted) {
-    bal = bal.plus(effect(r));
+    bal = bal && r.amount !== null ? bal.plus(effect({ ...r, amount: r.amount })) : null;
     out.set(r.id, bal);
   }
   return out;
 }
+
+/** A ledger entry, or a month's interest accrued (worked out, not stored: amount null when it cannot be measured). */
+export type StatementRow = Omit<LedgerViewRow, "amount" | "entry_type"> & {
+  entry_type: LedgerViewRow["entry_type"] | "interest_accrued";
+  amount: string | null;
+  synthetic?: boolean;
+  partial?: boolean;
+};
+
+/** One "Interest accrued" line per month with a balance, dated the month end (the current month: today). */
+export function accruedLines(accrued: MonthInterest[], clientId: string, currency: string): StatementRow[] {
+  return accrued
+    .filter((m) => m.steps.length > 0)
+    .map((m) => {
+      const day = m.partial ? m.steps[m.steps.length - 1].to : monthEndOf(m.month);
+      return {
+        id: `accrued-${m.month}`, client_id: clientId, entry_type: "interest_accrued", effective_type: "interest_accrued",
+        amount: m.due ? m.due.toFixed(2) : null, currency, value_date: day, interest_month: `${m.month}-01`,
+        description: null, reverses_id: null, reversed_by_id: null,
+        created_at: `${day}T00:00:00Z`, // before any entry recorded that day: interest is credited, then paid out
+        synthetic: true, partial: m.partial,
+      };
+    });
+}
+const monthEndOf = (month: string) => {
+  const [y, mo] = month.split("-").map(Number);
+  return `${month}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}`;
+};
 
 const TONE: Record<string, string> = {
   capital_in: "border-emerald-700/30 text-emerald-700",
   capital_out: "border-amber-700/40 text-amber-800",
   interest_payout: "border-indigo-700/30 text-indigo-700",
   reversal: "border-slate-300 text-slate-500",
+  interest_accrued: "border-sky-700/30 text-sky-800",
 };
 
 /**
@@ -39,23 +73,36 @@ const TONE: Record<string, string> = {
  * as its corrected version only; cancelled entries and corrections are left out (owner's decision, 16 Dec 2026).
  * Staff pages and statements show the full trail (original struck through, the correction, the new entry).
  */
-export function LedgerTable({ rows: all, action, clientView = false }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode; clientView?: boolean }) {
-  const rows = clientView ? all.filter((r) => r.entry_type !== "reversal" && !r.reversed_by_id) : all;
+export function LedgerTable({ rows: entries, accrued, action, clientView = false }: {
+  rows: LedgerViewRow[]; accrued?: MonthInterest[]; action?: (row: LedgerViewRow) => React.ReactNode; clientView?: boolean;
+}) {
+  const shown: StatementRow[] = clientView ? entries.filter((r) => r.entry_type !== "reversal" && !r.reversed_by_id) : entries;
+  const lines = accrued && entries[0] ? accruedLines(accrued, entries[0].client_id, entries[0].currency) : [];
+  // Newest first, like the ledger: by value date, then the time recorded.
+  const all = [...shown, ...lines].sort((x, y) => (y.value_date + y.created_at).localeCompare(x.value_date + x.created_at));
+  const rows = all;
   if (rows.length === 0) return <p className="text-sm text-slate-500">No entries yet.</p>;
   const byId = new Map(rows.map((r) => [r.id, r]));
   // Currency goes in the heading when every row shares it; otherwise each amount carries its own code.
   const cur = sharedCurrency(rows.map((r) => r.currency));
-  const money = (v: Dec | string) => (cur ? formatAmount(v) : formatMoney(v, rows[0].currency));
+  const money = (v: Dec | string | null) => (v === null ? "—" : cur ? formatAmount(v) : formatMoney(v, rows[0].currency));
+  const eff = (r: StatementRow) => (r.amount === null ? null : effect({ ...r, amount: r.amount }));
   const balanceAfter = runningBalance(rows);
   // One line of plain text per entry, parts separated by " · ".
-  const details = (r: LedgerViewRow) => {
+  const details = (r: StatementRow) => {
+    if (r.entry_type === "interest_accrued") {
+      const partial = r.partial;
+      return r.amount === null
+        ? `Interest for ${formatMonth(r.interest_month)}: not calculated (no interest rate set)`
+        : `Interest for ${formatMonth(r.interest_month)}${partial ? `, to ${formatDate(r.value_date)} (updated daily)` : ""}`;
+    }
     const original = r.reverses_id ? byId.get(r.reverses_id) : undefined;
     const parts: string[] = [];
     if (r.entry_type === "interest_payout") {
-      parts.push(`Interest for ${formatMonth(r.interest_month)} paid out: ${money(r.amount)}`);
+      parts.push(`Interest for ${formatMonth(r.interest_month)} paid out`);
     }
     if (r.entry_type === "reversal") {
-      parts.push(`Cancels the ${ENTRY_LABEL[r.effective_type]?.toLowerCase()} of ${formatAmount(r.amount)} on ${formatDate(original?.value_date)}`);
+      parts.push(`Cancels the ${ENTRY_LABEL[r.effective_type]?.toLowerCase()} of ${money(r.amount)} on ${formatDate(original?.value_date)}`);
     }
     if (r.reversed_by_id) parts.push("Cancelled (edited or removed)");
     // The automatic note on an edit's correction repeats the line above; show only notes someone typed.
@@ -71,15 +118,15 @@ export function LedgerTable({ rows: all, action, clientView = false }: { rows: L
           <div className="flex items-baseline justify-between gap-3">
             <span className={`inline-block border px-1.5 py-0.5 label ${TONE[r.entry_type]}`}>{ENTRY_LABEL[r.entry_type]}</span>
             <span className={`num whitespace-nowrap font-medium ${r.reversed_by_id ? "text-slate-400 line-through" : ""}`}>
-              {effect(r).isZero() ? "" : `${effect(r).gt(0) ? "+" : "−"}${money(effect(r).abs())}`}
+              {(() => { const e = eff(r); return e === null ? "—" : e.isZero() ? "" : `${e.gt(0) ? "+" : "−"}${money(e.abs())}`; })()}
             </span>
           </div>
           <div className="mt-1 flex justify-between text-sm text-slate-600">
             <span>{formatDate(r.value_date)}</span>
-            <span className="num">Balance {money(balanceAfter.get(r.id)!)}</span>
+            <span className="num">Balance {money(balanceAfter.get(r.id) ?? null)}</span>
           </div>
           <div className="text-sm text-slate-600">{details(r)}</div>
-          {action && <div className="mt-1">{action(r)}</div>}
+          {action && !r.synthetic && <div className="mt-1">{action(r as LedgerViewRow)}</div>}
         </li>
       ))}
     </ul>
@@ -109,13 +156,13 @@ export function LedgerTable({ rows: all, action, clientView = false }: { rows: L
                 </td>
                 <td className="px-2 py-2 text-slate-600">{details(r)}</td>
                 <td className={`num whitespace-nowrap px-2 py-2 text-right ${reversed ? "text-slate-400 line-through" : ""}`}>
-                  {effect(r).lt(0) ? money(effect(r).abs()) : ""}
+                  {eff(r)?.lt(0) ? money(eff(r)!.abs()) : ""}
                 </td>
                 <td className={`num whitespace-nowrap px-2 py-2 text-right ${reversed ? "text-slate-400 line-through" : ""}`}>
-                  {effect(r).gt(0) ? money(effect(r)) : ""}
+                  {r.amount === null ? "—" : eff(r)?.gt(0) ? money(eff(r)!) : ""}
                 </td>
-                <td className="num whitespace-nowrap px-2 py-2 text-right font-medium">{money(balanceAfter.get(r.id)!)}</td>
-                {action && <td className="px-2 py-2 text-right">{action(r)}</td>}
+                <td className="num whitespace-nowrap px-2 py-2 text-right font-medium">{money(balanceAfter.get(r.id) ?? null)}</td>
+                {action && <td className="px-2 py-2 text-right">{r.synthetic ? null : action(r as LedgerViewRow)}</td>}
               </tr>
             );
           })}

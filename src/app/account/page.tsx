@@ -32,10 +32,15 @@ export default async function AccountPage() {
     <Shell nav={[{ href: "/account", label: "My account" }]} roleLabel="Client">
       <PageHeader eyebrow="Capital account" title={client?.display_name ?? "Your account"} asOf={formatDate(today)} />
 
-      <StatGrid className="sm:grid-cols-3">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           emphasis
-          label={`Your balance (${cur})`}
+          label={`Account balance (${cur})`}
+          value={formatAmount(interestBalance && balance ? new D(balance.balance).plus(interestBalance) : null)}
+          sub="Capital + interest not yet paid out"
+        />
+        <Stat
+          label={`Capital balance (${cur})`}
           value={formatAmount(balance?.balance)}
           sub={balance?.last_entry_date ? `Last updated ${formatDate(balance.last_entry_date)}` : "Nothing yet"}
         />
@@ -56,8 +61,8 @@ export default async function AccountPage() {
       </Card>
 
       <Card title="Transactions" className="mt-8">
-        <p className="mb-3 text-xs text-slate-500">Your balance = money invested − withdrawals. Interest paid out does not change it.</p>
-        <LedgerTable rows={ledger} clientView />
+        <p className="mb-3 text-xs text-slate-500">Like a bank statement: Balance = money invested − withdrawals + interest accrued − interest paid out.</p>
+        <LedgerTable rows={ledger} accrued={accrued} clientView />
       </Card>
     </Shell>
   );
