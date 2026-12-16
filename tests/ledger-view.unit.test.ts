@@ -1,4 +1,4 @@
-// The client's view of an edit: the corrected entry with a note; the original and the correction are not listed.
+// The client's view of an edit: only the corrected entry; the original and the correction are not listed.
 import { describe, expect, test } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -21,9 +21,10 @@ const rows = [
 const html = (clientView: boolean) => renderToStaticMarkup(createElement(LedgerTable, { rows, clientView }));
 
 describe("an edit on the client's page", () => {
-  test("client: the corrected entry with what it replaced; no struck-through original, no correction, no removed entry", () => {
+  test("client: only the corrected entry, with no note about the edit; no original, no correction, no removed entry", () => {
     const h = html(true);
-    expect(h).toContain("Corrected 17 Dec 2026 (previously: deposit of 10,000.00 on 16 Dec 2026)");
+    expect(h).not.toContain("Corrected");
+    expect(h).not.toContain("10,000.00");
     expect(h).toContain("4,000.00");
     expect(h).not.toContain("line-through");
     expect(h).not.toContain("Cancels the");

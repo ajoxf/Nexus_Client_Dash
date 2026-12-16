@@ -37,9 +37,9 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   worked out" breakdown: each run of days at one balance, the change that started it, and the interest accrued
   on it (balance × rate × days). An unpaid or unfinished month shows "—", not 0%. Simple, not compounded.
 - **Edits:** staff see the full trail: the cancelled entry (struck through), the correction that cancels it (signed
-  amount), and the new entry. Clients see only entries that count: an edited entry shows as its
-  corrected version with a note "Corrected <date> (previously: …)"; a removed entry is left out (owner's decision,
-  16 Dec 2026). The correction and the new entry of an edit share created_at (one transaction), which pairs them.
+  amount), and the new entry. Clients see only entries that count, with no trace of edits: an
+  edited entry shows as its corrected version only; cancelled entries and corrections are left out (owner's
+  decision, 16 Dec 2026).
 - **Fund dashboard** (`/admin/dashboard`, admin only, admin's landing page): AUM, flows, interest due/paid/payable,
   weighted rate, alerts for interest payable on finished months. Logic in `src/lib/portfolio.ts`. A total with any
   unmeasured part is "—", never a partial sum.
