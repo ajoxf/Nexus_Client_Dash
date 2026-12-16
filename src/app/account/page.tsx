@@ -46,7 +46,7 @@ export default async function AccountPage() {
 
       <Card title="Transactions" className="mt-8">
         <p className="mb-3 text-xs text-slate-500">Your balance = money invested − withdrawals. Interest you receive is paid out to you and does not change it.</p>
-        <LedgerTable rows={ledger} hideCancelled />
+        <LedgerTable rows={ledger} />
       </Card>
     </Shell>
   );

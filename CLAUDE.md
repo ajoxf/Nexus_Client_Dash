@@ -34,8 +34,8 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   withdrawals count from their own value dates. "Average" is never shown to users. Every month has a "How it's
   worked out" breakdown: each run of days at one balance, the change that started it, and its share of the interest
   (shares add up exactly to the payout). An unpaid or unfinished month shows "—", not 0%. Simple, not compounded.
-- **Edits on the client's page:** cancelled entries and the corrections that cancel them are hidden from the client
-  (only the result shows); staff pages and statements show the full trail. A correction's amount is signed.
+- **Edits:** clients and staff both see the full trail, like a bank statement (owner's decision, 16 Dec 2026): the
+  cancelled entry (struck through), the correction that cancels it (signed amount), and the new entry.
 - **Fund dashboard** (`/admin/dashboard`, admin only, admin's landing page): AUM, flows, interest due/paid/payable,
   weighted rate, alerts for interest payable on finished months. Logic in `src/lib/portfolio.ts`. A total with any
   unmeasured part is "—", never a partial sum.
