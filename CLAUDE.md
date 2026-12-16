@@ -17,8 +17,10 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   daily balance, a deposit counting from its own value date; zero or negative balance earns nothing.
   **Day count** (`app_settings.day_count`, admin setting, owner's decision 16 Dec 2026): `actual_365` (default) =
   balance × annual rate ÷ 365 per day (leap years still ÷ 365); `month` = balance × monthly rate ÷ days in month
-  (a full month = exactly the monthly rate). Changing it recalculates every month, past ones included. **Clients never see the rate or interest
-  due/outstanding** (owner's decision 16 Dec 2026; RLS: rates readable by staff only).
+  (a full month = exactly the monthly rate). Changing it recalculates every month, past ones included. **Clients see "interest accrued"** (the same calculation,
+  on their own account, to today, updated daily), "interest paid out" and "interest balance" (= accrued − paid out)
+  (owner's decision 16 Dec 2026, so a client can infer their rate). RLS: a client reads only their OWN rate rows;
+  staff read all. Days before a client's first rate have no rate: accrued shows "—" (set the rate from the first deposit).
   Rates are shown and entered **per annum** (default) or **per month**, chosen by the admin in Settings
   (`app_settings.rate_basis`). Simple, not compounded: 12% p.a. = 1% p.m. A rate is stored exactly as entered
   (`monthly_rate` or `annual_rate`); an annual rate counts as ÷ 12 per month. Payouts are entered by hand;
@@ -32,11 +34,12 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   for that month ÷ Σ(balance × days) × days in the month (× 365 instead for the yearly figure); return to date = the
   same from the first deposit to the end of the last PAID month (last finished month if none paid). Deposits and
   withdrawals count from their own value dates. "Average" is never shown to users. Every month has a "How it's
-  worked out" breakdown: each run of days at one balance, the change that started it, and its share of the interest
-  (shares add up exactly to the payout). An unpaid or unfinished month shows "—", not 0%. Simple, not compounded.
+  worked out" breakdown: each run of days at one balance, the change that started it, and the interest accrued
+  on it (balance × rate × days). An unpaid or unfinished month shows "—", not 0%. Simple, not compounded.
 - **Edits:** staff see the full trail: the cancelled entry (struck through), the correction that cancels it (signed
-  amount), and the new entry. Clients see the cancelled entry and the new one, but not the correction line
-  (owner's decision, 16 Dec 2026).
+  amount), and the new entry. Clients see only entries that count: an edited entry shows as its
+  corrected version with a note "Corrected <date> (previously: …)"; a removed entry is left out (owner's decision,
+  16 Dec 2026). The correction and the new entry of an edit share created_at (one transaction), which pairs them.
 - **Fund dashboard** (`/admin/dashboard`, admin only, admin's landing page): AUM, flows, interest due/paid/payable,
   weighted rate, alerts for interest payable on finished months. Logic in `src/lib/portfolio.ts`. A total with any
   unmeasured part is "—", never a partial sum.

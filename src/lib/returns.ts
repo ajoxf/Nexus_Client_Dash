@@ -1,5 +1,5 @@
 // Return based on interest actually PAID (owner's decision, 16 Dec 2026). This is what the client sees;
-// the interest rate is a staff-only guide and is not used here at all.
+// the rate is not used here (interest accrued at the rate is shown separately, see interest.ts).
 //
 //   average capital (period) = Σ over each day of the period: max(capital balance at end of day, 0) ÷ days
 //   return for a month       = interest paid FOR that month ÷ average capital in that month
@@ -85,19 +85,6 @@ export function balanceSteps(rows: LedgerRow[], from: string, to: string): Balan
   }
   for (const st of steps) st.balanceDays = st.balance.times(st.days);
   return steps;
-}
-
-/**
- * Share a month's interest across its runs of days, in proportion to balance × days, rounded to the cent.
- * The last run takes the rounding difference, so the shares always add up exactly to `paid`.
- */
-export function shareInterest(paid: Dec, steps: BalanceStep[]): Dec[] {
-  const total = steps.reduce((a, s) => a.plus(s.balanceDays), new D(0));
-  if (total.lte(0)) return steps.map(() => new D(0));
-  const shares = steps.map((s) => paid.times(s.balanceDays).dividedBy(total).toDecimalPlaces(2, D.ROUND_HALF_UP));
-  const diff = paid.minus(shares.reduce((a, x) => a.plus(x), new D(0)));
-  if (shares.length) shares[shares.length - 1] = shares[shares.length - 1].plus(diff);
-  return shares;
 }
 
 /** Interest paid for the months from `fromMonth` to `toMonth` (YYYY-MM, inclusive). */

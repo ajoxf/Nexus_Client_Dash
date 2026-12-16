@@ -158,7 +158,7 @@ export default async function ClientDetail({ params, searchParams }: {
       <ReturnPanel r={toDate} currency={cur} own={false} />
 
       <Card title="Returns by month (as the client sees them)" className="mt-8">
-        <ReturnsTable months={months} currency={cur} today={today} own={false} />
+        <ReturnsTable months={months} accrued={schedule} currency={cur} today={today} own={false} />
       </Card>
 
       <Card title="Interest due at the rate (staff only)" className="mt-8">

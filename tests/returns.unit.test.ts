@@ -237,17 +237,3 @@ describe("return to date stops at the last paid month", () => {
     expect(after.result!.interestPaid.toFixed(2)).toBe("2000.00");
   });
 });
-
-describe("sharing a month's interest across runs of days", () => {
-  test("shares follow balance × days and add up exactly to the interest paid", async () => {
-    const { balanceSteps, shareInterest } = await import("@/lib/returns");
-    const { D } = await import("@/lib/money");
-    const rows = [e("capital_in", "10000.00", "2026-12-16"), e("capital_in", "200000.00", "2026-12-24")];
-    const shares = shareInterest(new D("578.63"), balanceSteps(rows, "2026-12-01", "2026-12-31"));
-    expect(shares.map((x) => x.toFixed(2))).toEqual(["26.30", "552.33"]); // 80,000 : 1,680,000
-    // Rounding: 100.00 over three equal runs → 33.33, 33.33, 33.34 (still adds up to 100.00).
-    const three = [e("capital_in", "1000.00", "2026-12-01"), e("capital_in", "1000.00", "2026-12-11"), e("capital_out", "1000.00", "2026-12-21")];
-    const st = balanceSteps(three, "2026-12-01", "2026-12-30").map((s) => ({ ...s, balanceDays: new D(1) }));
-    expect(shareInterest(new D("100.00"), st).map((x) => x.toFixed(2))).toEqual(["33.33", "33.33", "33.34"]);
-  });
-});

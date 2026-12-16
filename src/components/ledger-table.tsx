@@ -10,12 +10,25 @@ const TONE: Record<string, string> = {
   reversal: "border-slate-300 text-slate-500",
 };
 
+const EDIT_NOTE = "Correction: replaced by an edited entry"; // written by public.correct_entry
+
 /**
- * hideCorrections (the client's own page): leave out the correction lines. The cancelled entry still shows, struck
- * through and marked "Cancelled", next to the entry that replaced it. Staff pages and statements show everything.
+ * clientView (the client's own page): show only entries that count. An entry that was edited shows as its corrected
+ * version with a "Corrected" note saying what it replaced; an entry removed without a replacement is left out.
+ * Staff pages and statements show the full trail (original struck through, the correction, the new entry).
+ * An edit writes the correction and the new entry in one transaction, so they share created_at: that pairs them.
  */
-export function LedgerTable({ rows: all, action, hideCorrections = false }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode; hideCorrections?: boolean }) {
-  const rows = hideCorrections ? all.filter((r) => r.entry_type !== "reversal") : all;
+export function LedgerTable({ rows: all, action, clientView = false }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode; clientView?: boolean }) {
+  const allById = new Map(all.map((r) => [r.id, r]));
+  const editedFrom = new Map<string, { original: LedgerViewRow; on: string }>(); // new entry id → what it replaced, and when
+  if (clientView) {
+    for (const rev of all.filter((r) => r.entry_type === "reversal" && r.description === EDIT_NOTE)) {
+      const replacement = all.find((r) => r.entry_type !== "reversal" && r.created_at === rev.created_at && r.id !== rev.id);
+      const original = rev.reverses_id ? allById.get(rev.reverses_id) : undefined;
+      if (replacement && original) editedFrom.set(replacement.id, { original, on: rev.value_date });
+    }
+  }
+  const rows = clientView ? all.filter((r) => r.entry_type !== "reversal" && !r.reversed_by_id) : all;
   if (rows.length === 0) return <p className="text-sm text-slate-500">No entries yet.</p>;
   const byId = new Map(rows.map((r) => [r.id, r]));
   // Currency goes in the heading when every row shares it; otherwise each amount carries its own code.
@@ -30,6 +43,11 @@ export function LedgerTable({ rows: all, action, hideCorrections = false }: { ro
     if (r.entry_type === "interest_payout") parts.push(`For ${formatMonth(r.interest_month)}`);
     if (r.entry_type === "reversal") {
       parts.push(`Cancels the ${ENTRY_LABEL[r.effective_type]?.toLowerCase()} of ${formatAmount(r.amount)} on ${formatDate(original?.value_date)}`);
+    }
+    const was = editedFrom.get(r.id);
+    if (was) {
+      const o = was.original;
+      parts.push(`Corrected ${formatDate(was.on)} (previously: ${ENTRY_LABEL[o.entry_type]?.toLowerCase()} of ${formatAmount(o.amount)} on ${formatDate(o.value_date)})`);
     }
     if (r.reversed_by_id) parts.push("Cancelled (edited or removed)");
     // The automatic note on an edit's correction repeats the line above; show only notes someone typed.

@@ -139,12 +139,12 @@ describe("clients cannot write anything", () => {
 });
 
 describe("staff-only and admin-only data", () => {
-  test("interest rates are a staff-only guide: a client sees none, not even their own; staff see all (control)", () =>
+  test("interest rates: a client reads only their OWN rate (for interest accrued); staff read all (control)", () =>
     withRollback(async (db) => {
       await seed(db);
-      expect((await act(db, as.clientA, "select client_id from public.interest_rates")).rows).toHaveLength(0);
-      expect((await act(db, as.clientA, "select 1 from public.interest_rates where client_id = $1", [ids.clientA])).rows).toHaveLength(0);
-      expect((await su(db, "select 1 from public.interest_rates where client_id = $1", [ids.clientA])).length).toBe(1); // control: it exists
+      expect((await act(db, as.clientA, "select client_id from public.interest_rates")).rows.map((r) => r.client_id)).toEqual([ids.clientA]);
+      expect((await act(db, as.clientA, "select 1 from public.interest_rates where client_id = $1", [ids.clientB])).rows).toHaveLength(0);
+      expect((await su(db, "select 1 from public.interest_rates where client_id = $1", [ids.clientB])).length).toBe(1); // control: it exists
       expect((await act(db, as.accountant, "select 1 from public.interest_rates where client_id = any($1)", [seededClients])).rows).toHaveLength(3);
       expect((await act(db, as.admin, "select 1 from public.interest_rates where client_id = any($1)", [seededClients])).rows).toHaveLength(3);
     }));
