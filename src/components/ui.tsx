@@ -60,10 +60,7 @@ export function AuthCard({ title, children }: { title: string; children: React.R
         <Brand tone="light" size="lg" />
         <div className="max-w-sm">
           <div className="mb-4 h-px w-12 bg-brass-300" />
-          <p className="text-2xl leading-snug text-white/95">Client accounts</p>
-          <p className="mt-3 text-sm leading-relaxed text-white/65">
-            View your capital balance, interest and account activity. Sign-in requires your password and a code from your authenticator app.
-          </p>
+          <p className="text-2xl leading-snug text-white/95">Client Portal</p>
         </div>
         <div aria-hidden className="absolute -right-24 -bottom-24 h-72 w-72 rounded-full border border-white/10" />
         <div aria-hidden className="absolute -right-8 -bottom-40 h-72 w-72 rounded-full border border-white/5" />
