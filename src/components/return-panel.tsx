@@ -1,5 +1,5 @@
 import { Card, MoneyTh, NumTh, Stat, StatGrid } from "./ui";
-import { ReturnBreakdown } from "./breakdown";
+import { ReturnBreakdown, type RateShown } from "./breakdown";
 import { Fragment } from "react";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatAmount, formatPercent } from "@/lib/money";
@@ -63,7 +63,8 @@ const STATUS: Record<MonthReturn["status"], string> = {
 };
 
 /** Month by month: balance, interest for the month, the return it gives, and how it is worked out. */
-export function ReturnsTable({ months, accrued, currency, today, own = true }: { months: MonthReturn[]; accrued: MonthInterest[]; currency: string; today: string; own?: boolean }) {
+/** rate: show a Rate column in each breakdown (staff always; clients only when the admin shows rates to clients). */
+export function ReturnsTable({ months, accrued, currency, today, own = true, rate }: { months: MonthReturn[]; accrued: MonthInterest[]; currency: string; today: string; own?: boolean; rate?: RateShown }) {
   const acc = new Map(accrued.map((a) => [a.month, a]));
   if (months.length === 0) return <p className="text-sm text-slate-500">No money invested yet.</p>;
   return (
@@ -101,7 +102,7 @@ export function ReturnsTable({ months, accrued, currency, today, own = true }: {
                 <td colSpan={8} className="pb-3">
                   <details>
                     <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-800">How it&rsquo;s worked out</summary>
-                    <div className="mt-2"><ReturnBreakdown m={m} acc={acc.get(m.month)} own={own} /></div>
+                    <div className="mt-2"><ReturnBreakdown m={m} acc={acc.get(m.month)} own={own} rate={rate} /></div>
                   </details>
                 </td>
               </tr>

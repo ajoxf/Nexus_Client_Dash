@@ -1,11 +1,17 @@
 import { formatDate, formatMonth } from "@/lib/dates";
-import { D, formatAmount, formatPercent, type Dec } from "@/lib/money";
+import { D, formatAmount, formatPercent, formatRate, type Dec, type RateBasis } from "@/lib/money";
 import type { DayCount, InterestStep, MonthInterest } from "@/lib/interest";
 import type { MonthReturn } from "@/lib/returns";
 
 
 export const dateRange = (from: string, to: string) => (from === to ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`);
 const pct = (rate: InterestStep["rate"]) => (rate ? `${rate.times(100).toDecimalPlaces(4).toString()}%` : "—");
+
+/** Show a Rate column: how the rate is stored for the day count, and the basis the admin shows rates on. */
+export type RateShown = { dayCount: DayCount; basis: RateBasis };
+/** A step's rate (annual for actual_365, monthly for month) on the admin's chosen basis, e.g. "12.00% p.a.". */
+const showRate = (r: Dec | null, how: RateShown) =>
+  r === null ? "—" : formatRate(how.dayCount === "actual_365" ? { monthly_rate: null, annual_rate: r.toString() } : { monthly_rate: r.toString() }, how.basis);
 
 function Change({ c, same = "Brought forward" }: { c: Dec; same?: string }) {
   if (c.isZero()) return <span className="text-slate-400">{same}</span>;
@@ -19,13 +25,15 @@ const head = "whitespace-nowrap px-2 py-1.5 text-right font-normal";
  * Each run of days at one balance and the interest it earned (accrued, day by day), then how the interest paid for
  * the month turns into the return. Without a rate the Interest column shows "—".
  */
-export function ReturnBreakdown({ m, acc }: { m: MonthReturn; acc?: MonthInterest; own?: boolean }) {
-  type Line = { from: string; to: string; days: number; balance: Dec; change: Dec; interest: Dec | null };
-  // One line per run of days at one balance: a rate change part-way through is merged, not shown as its own line.
+export function ReturnBreakdown({ m, acc, rate }: { m: MonthReturn; acc?: MonthInterest; own?: boolean; rate?: RateShown }) {
+  type Line = { from: string; to: string; days: number; balance: Dec; change: Dec; interest: Dec | null; rate: Dec | null };
+  // One line per run of days at one balance. Without a Rate column a rate change part-way through is merged, not
+  // shown as its own line; with one, a new rate starts a new line (its Change is left blank).
   const steps: Line[] = [];
-  for (const s of acc && acc.steps.length ? acc.steps : m.steps.map((x) => ({ ...x, interest: null }))) {
+  for (const s of acc && acc.steps.length ? acc.steps : m.steps.map((x) => ({ ...x, interest: null, rate: null }))) {
     const last = steps[steps.length - 1];
-    if (last && s.change.isZero() && last.balance.eq(s.balance)) {
+    const sameRate = !rate || (last && (last.rate === null ? s.rate === null : s.rate !== null && last.rate.eq(s.rate)));
+    if (last && s.change.isZero() && last.balance.eq(s.balance) && sameRate) {
       last.to = s.to;
       last.days += s.days;
       last.interest = last.interest && s.interest ? last.interest.plus(s.interest) : null;
@@ -43,16 +51,18 @@ export function ReturnBreakdown({ m, acc }: { m: MonthReturn; acc?: MonthInteres
             <th className="py-1.5 pr-2 font-normal">Dates</th>
             <th className={head}>Change</th>
             <th className={head}>Balance</th>
+            {rate && <th className={head}>Rate</th>}
             <th className={head}>Days</th>
             <th className={`${head} pr-0`}>Interest accrued</th>
           </tr>
         </thead>
         <tbody>
-          {steps.map((s) => (
+          {steps.map((s, i) => (
             <tr key={s.from} className="border-b border-slate-100">
               <td className="whitespace-nowrap py-1.5 pr-2">{dateRange(s.from, s.to)}</td>
-              <td className={cell}><Change c={s.change} /></td>
+              <td className={cell}><Change c={s.change} same={i === 0 ? "Brought forward" : ""} /></td>
               <td className={cell}>{formatAmount(s.balance)}</td>
+              {rate && <td className={cell}>{showRate(s.rate, rate)}</td>}
               <td className={cell}>{s.days}</td>
               <td className={`${cell} pr-0`}>{formatAmount(s.interest)}</td>
             </tr>
@@ -61,6 +71,7 @@ export function ReturnBreakdown({ m, acc }: { m: MonthReturn; acc?: MonthInteres
             <td className="py-1.5 pr-2">Total</td>
             <td />
             <td />
+            {rate && <td />}
             <td className={cell}>{steps.reduce((a, s) => a + s.days, 0)}</td>
             <td className={`${cell} pr-0`}>{formatAmount(total)}</td>
           </tr>

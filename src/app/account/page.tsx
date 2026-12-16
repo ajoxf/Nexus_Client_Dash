@@ -62,7 +62,7 @@ export default async function AccountPage() {
       <ReturnPanel r={toDate} currency={cur} own />
 
       <Card title="Returns by month" className="mt-8">
-        <ReturnsTable months={months} accrued={accrued} currency={cur} today={today} />
+        <ReturnsTable months={months} accrued={accrued} currency={cur} today={today} rate={showRate ? { dayCount, basis } : undefined} />
       </Card>
 
       <Card title="Transactions" className="mt-8">

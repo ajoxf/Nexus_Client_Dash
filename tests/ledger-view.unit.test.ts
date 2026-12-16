@@ -82,3 +82,32 @@ describe("bank statement: debit, credit and balance", () => {
     expect(bal.has("accrued-2026-12")).toBe(false); // December not finished: no line
   });
 });
+
+describe("breakdown: Rate column", () => {
+  test("shows the rate on the admin's basis; a rate change starts a new line; hidden when not asked for (control)", async () => {
+    const { ReturnBreakdown } = await import("@/components/breakdown");
+    const { interestSchedule } = await import("@/lib/interest");
+    const { monthlyReturns } = await import("@/lib/returns");
+    const r = [row({ id: "a", amount: "36500.00", value_date: "2026-11-01" })];
+    // 12% p.a. from 1 Nov, 24% p.a. from 16 Nov (FAKE)
+    const rates = [
+      { monthly_rate: null, annual_rate: "0.12", effective_from: "2026-11-01" },
+      { monthly_rate: null, annual_rate: "0.24", effective_from: "2026-11-16" },
+    ];
+    const acc = interestSchedule(r, rates, "2026-12-10", "actual_365").find((m) => m.month === "2026-11")!;
+    const m = monthlyReturns(r, "2026-12-10").find((x) => x.month === "2026-11")!;
+    const withRate = renderToStaticMarkup(createElement(ReturnBreakdown, { m, acc, rate: { dayCount: "actual_365", basis: "annual" } }));
+    expect(withRate).toContain(">Rate<");
+    expect(withRate).toContain("12.00% p.a.");
+    expect(withRate).toContain("24.00% p.a.");
+    // 36,500 × 12% × 15 ÷ 365 = 180.00; 36,500 × 24% × 15 ÷ 365 = 360.00: two lines
+    expect(withRate).toContain("180.00");
+    expect(withRate).toContain("360.00");
+    const monthly = renderToStaticMarkup(createElement(ReturnBreakdown, { m, acc, rate: { dayCount: "actual_365", basis: "monthly" } }));
+    expect(monthly).toContain("1.00% p.m.");
+    const hidden = renderToStaticMarkup(createElement(ReturnBreakdown, { m, acc }));
+    expect(hidden).not.toContain(">Rate<");
+    expect(hidden).not.toContain("% p.a.");
+    expect(hidden).toContain("540.00"); // merged into one line at one balance: 180 + 360
+  });
+});

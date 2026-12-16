@@ -23,7 +23,9 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   staff read all. Days before a client's first rate use that first rate (interest accrues from the first deposit);
   only a client with no rate at all shows "—".
   Whether the rate itself is shown on client pages is an admin setting (`app_settings.show_rate_to_clients`, off by
-  default). The client's breakdown never shows a "Rate changed" line (runs at one balance are merged).
+  default). The "How it's worked out" breakdown has a Rate column (on the admin's rate basis)
+  on staff pages always, and on the client page only when `show_rate_to_clients` is on; with the column a new rate
+  starts a new line, without it runs at one balance are merged. Never a "Rate changed" label.
   Rates are shown and entered **per annum** (default) or **per month**, chosen by the admin in Settings
   (`app_settings.rate_basis`). Simple, not compounded: 12% p.a. = 1% p.m. A rate is stored exactly as entered
   (`monthly_rate` or `annual_rate`); an annual rate counts as ÷ 12 per month. Payouts are entered by hand;
