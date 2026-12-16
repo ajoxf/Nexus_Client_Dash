@@ -270,6 +270,24 @@ export async function renameClient(_: FormState, fd: FormData): Promise<FormStat
   return { ok: "Name saved." };
 }
 
+/** Per client: show or hide the interest rate on that client's page, or follow the default in Settings. */
+export async function setClientShowRate(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const clientId = str(fd, "client_id");
+  const choice = str(fd, "show_rate");
+  if (!UUID.test(clientId)) return { error: "Unknown client." };
+  if (choice !== "default" && choice !== "show" && choice !== "hide") return { error: "Choose whether this client sees their rate." };
+  const sb = await createClient();
+  const value = choice === "default" ? null : choice === "show";
+  const { data, error } = await sb.from("clients").update({ show_rate: value }).eq("id", clientId).select("id");
+  if (error || !data?.length) return { error: friendlyDbError(error?.message ?? "permission denied") };
+  revalidatePath("/", "layout");
+  return {
+    ok: choice === "default" ? "This client now follows the default in Settings."
+      : choice === "show" ? "This client now sees their interest rate." : "The interest rate is now hidden from this client.",
+  };
+}
+
 export async function changeLoginEmail(_: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   const userId = str(fd, "user_id");

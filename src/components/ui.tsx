@@ -96,12 +96,19 @@ export function StatGrid({ children, className = "" }: { children: React.ReactNo
   return <div className={`grid gap-px border border-slate-200 bg-slate-200 ${className}`}>{children}</div>;
 }
 
+/**
+ * A figure with its label and a note. The tiles in one row share three row lines (CSS subgrid), so labels, figures
+ * and notes line up across the row even when one label wraps onto two lines. The emphasis bar is an inset shadow,
+ * not a border, so it does not push the text out of line with the tiles below.
+ */
 export function Stat({ label, value, sub, emphasis = false, className = "" }: { label: string; value: string; sub?: string; emphasis?: boolean; className?: string }) {
   return (
-    <div className={`bg-white px-5 py-5 ${emphasis ? "border-l-[3px] border-l-indigo-800" : ""} ${className}`}>
-      <div className="label text-slate-500">{label}</div>
-      <div className={`num mt-2 whitespace-nowrap text-indigo-950 text-2xl font-semibold leading-tight`}>{value}</div>
-      {sub && <div className="mt-1.5 text-xs text-slate-500">{sub}</div>}
+    <div
+      className={`row-span-3 grid grid-rows-subgrid gap-y-0 bg-white px-5 py-5 ${emphasis ? "shadow-[inset_3px_0_0_var(--color-indigo-800)]" : ""} ${className}`}
+    >
+      <div className="label self-start text-slate-500">{label}</div>
+      <div className="num mt-2 self-start whitespace-nowrap text-2xl font-semibold leading-tight text-indigo-950">{value}</div>
+      <div className="mt-1.5 self-start text-xs text-slate-500">{sub}</div>
     </div>
   );
 }

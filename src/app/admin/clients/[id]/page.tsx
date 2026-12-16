@@ -10,7 +10,7 @@ import { ConfirmByName } from "@/components/confirm-by-name";
 import { EntryFields } from "@/components/entry-fields";
 import { ReturnPanel, ReturnsTable } from "@/components/return-panel";
 import { requireStaff } from "@/lib/viewer";
-import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
+import { getDayCount, getRateBasis, getShowRateToClients, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { getLogins } from "@/lib/logins";
@@ -19,7 +19,7 @@ import { monthlyReturns, returnToDate } from "@/lib/returns";
 import { formatDate, todayIn } from "@/lib/dates";
 import { D, RATE_SUFFIX, formatAmount, formatRate, type RateBasis } from "@/lib/money";
 import {
-  addEntry, closeClient, deleteClient, deleteRate, inviteClientLogin, renameClient, reverseEntry, setClientActive, setRate, updateRate,
+  addEntry, closeClient, deleteClient, deleteRate, inviteClientLogin, renameClient, reverseEntry, setClientActive, setClientShowRate, setRate, updateRate,
 } from "../../actions";
 import { roleLabel, staffNav } from "../../nav";
 
@@ -35,7 +35,7 @@ export default async function ClientDetail({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ edited?: string }>;
 }) {
   const viewer = await requireStaff();
-  const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
+  const [tz, basis, dayCount, showRateDefault] = await Promise.all([getTimezone(), getRateBasis(), getDayCount(), getShowRateToClients()]);
   const { id } = await params;
   const { edited } = await searchParams;
   if (!UUID.test(id)) notFound();
@@ -210,6 +210,25 @@ export default async function ClientDetail({ params, searchParams }: {
               <input id="display_name" name="display_name" defaultValue={client.display_name} maxLength={200} required className={inputCls} />
             </div>
             <div><SubmitButton className={secondaryButtonCls}>Save name</SubmitButton></div>
+          </ActionForm>
+          <ActionForm action={setClientShowRate} className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-6 sm:max-w-md">
+            <input type="hidden" name="client_id" value={id} />
+            <div>
+              <label htmlFor="show_rate" className={labelCls}>Interest rate on this client&rsquo;s page</label>
+              <select
+                id="show_rate" name="show_rate" className={inputCls}
+                defaultValue={client.show_rate === null ? "default" : client.show_rate ? "show" : "hide"}
+              >
+                <option value="default">Use the default in Settings (now: {showRateDefault ? "Show" : "Hide"})</option>
+                <option value="show">Show</option>
+                <option value="hide">Hide</option>
+              </select>
+              <p className="mt-1 text-xs text-slate-500">
+                The client now {(client.show_rate ?? showRateDefault) ? "sees" : "does not see"} their rate: the &ldquo;Your
+                interest rate&rdquo; figure and the Rate column in &ldquo;How it&rsquo;s worked out&rdquo;.
+              </p>
+            </div>
+            <div><SubmitButton className={secondaryButtonCls}>Save</SubmitButton></div>
           </ActionForm>
         </Card>
       )}

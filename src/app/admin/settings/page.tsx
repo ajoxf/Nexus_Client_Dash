@@ -70,12 +70,13 @@ export default async function SettingsPage() {
 
       <Card title="Interest rate on client pages" className="mt-8 max-w-xl">
         <p className="mb-4 text-sm text-slate-600">
-          Whether clients see their interest rate on their page. Clients always see interest accrued, which is worked
-          out from their rate, so hiding the rate only takes the figure off the page.
+          The default for whether clients see their interest rate on their page. Each client&rsquo;s page in Clients can
+          override it (Show or Hide for that client). Clients always see interest accrued, which is worked out from
+          their rate, so hiding the rate only takes the figure off the page.
         </p>
         <ActionForm action={setShowRateToClients} className="flex flex-col gap-3">
           <div>
-            <label htmlFor="show_rate_to_clients" className={labelCls}>Interest rate on client pages</label>
+            <label htmlFor="show_rate_to_clients" className={labelCls}>Default for all clients</label>
             <select id="show_rate_to_clients" name="show_rate_to_clients" defaultValue={showRate ? "show" : "hide"} className={inputCls}>
               <option value="hide">Hide</option>
               <option value="show">Show</option>

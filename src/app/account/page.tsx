@@ -15,11 +15,13 @@ import { formatAmount } from "@/lib/money";
 // payouts give (owner's decision, 16 Dec 2026). No "outstanding" figure.
 export default async function AccountPage() {
   const viewer = await requireClient();
-  const [tz, dayCount, showRate, basis] = await Promise.all([getTimezone(), getDayCount(), getShowRateToClients(), getRateBasis()]);
+  const [tz, dayCount, showRateDefault, basis] = await Promise.all([getTimezone(), getDayCount(), getShowRateToClients(), getRateBasis()]);
   const sb = await createClient();
   const clientId = viewer.clientId!;
   const [client, balance, ledger, rates] = await Promise.all([getClient(sb, clientId), getBalance(sb, clientId), getLedger(sb, clientId), getRates(sb, clientId)]);
   const today = todayIn(tz);
+  // The admin's choice for this client; if none, the default in Settings.
+  const showRate = client?.show_rate ?? showRateDefault;
   const months = monthlyReturns(ledger, today);
   const toDate = returnToDate(ledger, today);
   const accrued = interestSchedule(ledger, rates, today, dayCount);

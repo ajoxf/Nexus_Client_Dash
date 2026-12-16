@@ -246,6 +246,21 @@ describe("settings (timezone)", () => {
       expect((await act(db, as.admin, upd)).rows).toEqual([{ show_rate_to_clients: true }]); // control
     }));
 
+  test("per-client show rate: follows the default (null) until the admin sets it; only the admin can change it", () =>
+    withRollback(async (db) => {
+      await seed(db);
+      const read = `select show_rate from public.clients where id = '${ids.clientA}'`;
+      expect((await act(db, as.clientA, read)).rows).toEqual([{ show_rate: null }]); // the client reads their own
+      expect((await act(db, as.clientB, read)).rows).toHaveLength(0); // not another client's
+      const upd = `update public.clients set show_rate = true where id = '${ids.clientA}' returning show_rate`;
+      expect((await act(db, as.clientA, upd)).rows ?? []).toHaveLength(0); // not even their own
+      expect((await act(db, as.accountant, upd)).rows ?? []).toHaveLength(0);
+      expect((await act(db, as.admin, upd)).rows).toEqual([{ show_rate: true }]); // control
+      expect((await act(db, as.clientA, read)).rows).toEqual([{ show_rate: true }]);
+      // The grant is for this column only: the admin still cannot change e.g. the currency directly.
+      expect((await act(db, as.admin, `update public.clients set currency = 'EUR' where id = '${ids.clientA}'`)).error).toMatch(/permission denied/);
+    }));
+
   test("interest day count: anyone can read it (default actual/365); only the admin can change it", () =>
     withRollback(async (db) => {
       await seed(db);

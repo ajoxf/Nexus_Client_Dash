@@ -21,7 +21,10 @@ export type LedgerViewRow = LedgerRow & {
   created_at: string;
   effective_type: string;
 };
-export type ClientRow = { id: string; display_name: string; is_active: boolean; currency: string; created_at: string; closed_at: string | null };
+export type ClientRow = {
+  id: string; display_name: string; is_active: boolean; currency: string; created_at: string; closed_at: string | null;
+  show_rate: boolean | null; // null = follow the default in Settings
+};
 
 /** Guard: money must arrive as strings. A number here would mean a float slipped in. */
 export function assertMoneyText<T extends Record<string, unknown>>(rows: T[], keys: (keyof T)[]): T[] {
@@ -38,13 +41,13 @@ function check<T>(res: { data: T | null; error: unknown }): T {
 }
 
 export async function getClient(sb: SB, clientId: string): Promise<ClientRow | null> {
-  const r = await sb.from("clients").select("id, display_name, is_active, currency, created_at, closed_at").eq("id", clientId).maybeSingle();
+  const r = await sb.from("clients").select("id, display_name, is_active, currency, created_at, closed_at, show_rate").eq("id", clientId).maybeSingle();
   if (r.error) throw new Error("Could not load data.");
   return r.data;
 }
 
 export async function listClients(sb: SB): Promise<ClientRow[]> {
-  return check(await sb.from("clients").select("id, display_name, is_active, currency, created_at, closed_at").order("display_name"));
+  return check(await sb.from("clients").select("id, display_name, is_active, currency, created_at, closed_at, show_rate").order("display_name"));
 }
 
 // Money and rates are always fetched as TEXT (::text) so they never pass through a JS float.
