@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 
@@ -9,7 +10,8 @@ export type Viewer = { userId: string; role: Role; clientId: string | null };
  * The signed-in person, verified with the auth server and read through row-level security
  * (which only returns a profile for a two-factor session). Redirects if not fully signed in.
  */
-export async function getViewer(): Promise<Viewer> {
+// Once per request, however many places ask.
+export const getViewer = cache(async (): Promise<Viewer> => {
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) redirect("/login");
@@ -22,7 +24,7 @@ export async function getViewer(): Promise<Viewer> {
     .maybeSingle();
   if (!profile || !profile.is_active) redirect("/logout?reason=no-access");
   return { userId: userData.user.id, role: profile.role as Role, clientId: profile.client_id };
-}
+});
 
 export async function requireStaff(): Promise<Viewer> {
   const v = await getViewer();

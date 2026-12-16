@@ -1,6 +1,15 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+
+/** Shows at once that a click registered: the brass underline appears and pulses while the page loads. */
+function Underline({ active }: { active: boolean }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span aria-hidden className={`absolute inset-x-0 bottom-0 h-0.5 ${
+      pending ? "animate-pulse bg-brass-300" : active ? "bg-brass-300" : "bg-transparent"}`} />
+  );
+}
 
 /** Header navigation; the current section is underlined in brass. */
 export function NavLinks({ items }: { items: { href: string; label: string }[] }) {
@@ -14,9 +23,10 @@ export function NavLinks({ items }: { items: { href: string; label: string }[] }
           key={n.href}
           href={n.href}
           aria-current={active(n.href) ? "page" : undefined}
-          className={`border-b-2 pb-[14px] transition-colors ${active(n.href) ? "border-brass-300 text-white" : "border-transparent text-white/65 hover:text-white"}`}
+          className={`relative pb-[16px] transition-colors ${active(n.href) ? "text-white" : "text-white/65 hover:text-white"}`}
         >
           {n.label}
+          <Underline active={active(n.href)} />
         </Link>
       ))}
     </nav>

@@ -17,11 +17,12 @@ export async function getLogins(filter: { clientId?: string; staff?: boolean }):
   if (filter.clientId) q = q.eq("client_id", filter.clientId);
   if (filter.staff) q = q.is("client_id", null);
   const { data: profiles } = await q;
+  // One lookup per login, all at the same time rather than one after another.
+  const users = await Promise.all((profiles ?? []).map((p) => svc.auth.admin.getUserById(p.user_id)));
   const out: LoginInfo[] = [];
-  for (const p of profiles ?? []) {
-    const { data } = await svc.auth.admin.getUserById(p.user_id);
-    const u = data.user;
-    if (!u) continue;
+  (profiles ?? []).forEach((p, i) => {
+    const u = users[i].data.user;
+    if (!u) return;
     const has2fa = (u.factors ?? []).some((f) => f.status === "verified");
     out.push({
       userId: p.user_id,
@@ -31,7 +32,7 @@ export async function getLogins(filter: { clientId?: string; staff?: boolean }):
       status: !u.last_sign_in_at ? "invited" : has2fa ? "ready" : "no-2fa",
       lastSignIn: u.last_sign_in_at ?? null,
     });
-  }
+  });
   return out;
 }
 
