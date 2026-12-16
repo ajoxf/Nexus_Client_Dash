@@ -241,3 +241,140 @@ export async function setDayCount(_: FormState, fd: FormData): Promise<FormState
       : "Interest is now counted as the monthly rate ÷ days in the month, for every month.",
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Editing a client (admin), editing entries (staff), closing and deleting (admin, name typed).
+// ---------------------------------------------------------------------------------------------
+
+export async function renameClient(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const clientId = str(fd, "client_id");
+  const name = str(fd, "display_name");
+  if (!UUID.test(clientId)) return { error: "Unknown client." };
+  if (!name || name.length > 200) return { error: "Enter the client's name (up to 200 characters)." };
+  const sb = await createClient();
+  const { data, error } = await sb.from("clients").update({ display_name: name }).eq("id", clientId).select("id");
+  if (error || !data?.length) return { error: friendlyDbError(error?.message ?? "permission denied") };
+  revalidatePath("/admin", "layout");
+  return { ok: "Name saved." };
+}
+
+export async function changeLoginEmail(_: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const userId = str(fd, "user_id");
+  const email = str(fd, "email").toLowerCase();
+  if (!UUID.test(userId)) return { error: "Unknown login." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: "Enter a valid email address." };
+  const svc = createServiceClient();
+  const { data: profile } = await svc.from("profiles").select("user_id").eq("user_id", userId).maybeSingle();
+  if (!profile) return { error: "Unknown login." };
+  // Set directly by the admin (no confirmation email); the user signs in with the new address from now on.
+  const { error } = await svc.auth.admin.updateUserById(userId, { email, email_confirm: true });
+  if (error) return { error: /already|exists|registered/i.test(error.message) ? "That email already has a login." : "The email could not be changed." };
+  await audit(admin.userId, "change_login_email", userId);
+  revalidatePath("/admin", "layout");
+  return { ok: "Email changed. They sign in with the new address from now on; password and authenticator stay the same." };
+}
+
+export async function updateRate(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const rateId = str(fd, "rate_id");
+  const clientId = str(fd, "client_id");
+  const { rate, column, help } = await rateInput(fd);
+  const from = str(fd, "effective_from");
+  if (!UUID.test(rateId) || !UUID.test(clientId)) return { error: "Unknown rate." };
+  if (rate === null) return { error: help };
+  if (!ISO_DATE.test(from)) return { error: "Choose the date the rate starts." };
+  const other = column === "annual_rate" ? "monthly_rate" : "annual_rate";
+  const sb = await createClient();
+  const { data, error } = await sb.from("interest_rates")
+    .update({ [column]: rate, [other]: null, effective_from: from }).eq("id", rateId).eq("client_id", clientId).select("id");
+  if (error || !data?.length) return { error: friendlyDbError(error?.message ?? "permission denied") };
+  revalidatePath(`/admin/clients/${clientId}`);
+  return { ok: "Rate changed." };
+}
+
+export async function deleteRate(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const rateId = str(fd, "rate_id");
+  const clientId = str(fd, "client_id");
+  if (!UUID.test(rateId) || !UUID.test(clientId)) return { error: "Unknown rate." };
+  const sb = await createClient();
+  const { data, error } = await sb.from("interest_rates").delete().eq("id", rateId).eq("client_id", clientId).select("id");
+  if (error || !data?.length) return { error: friendlyDbError(error?.message ?? "permission denied") };
+  revalidatePath(`/admin/clients/${clientId}`);
+  return { ok: "Rate removed." };
+}
+
+/** Edit an entry: the database cancels the old one with a correction and adds the new one, all or nothing. */
+export async function correctEntry(_: FormState, fd: FormData): Promise<FormState> {
+  await requireStaff();
+  const entryId = str(fd, "entry_id");
+  const clientId = str(fd, "client_id");
+  const type = str(fd, "entry_type");
+  const amount = parseAmount(str(fd, "amount"));
+  const valueDate = str(fd, "value_date");
+  const month = str(fd, "interest_month");
+  const description = str(fd, "description");
+  if (!UUID.test(entryId) || !UUID.test(clientId)) return { error: "Unknown entry." };
+  if (!["capital_in", "capital_out", "interest_payout"].includes(type)) return { error: "Choose the type of entry." };
+  if (!amount) return { error: "Enter an amount greater than zero, with at most 2 decimals." };
+  if (!ISO_DATE.test(valueDate)) return { error: "Choose the value date." };
+  if (valueDate > todayIn(await getTimezone())) return { error: "The value date cannot be in the future." };
+  if (type === "interest_payout" && !/^\d{4}-\d{2}$/.test(month)) return { error: "Choose the month this interest payout is for." };
+  if (description.length > 500) return { error: "Keep the note under 500 characters." };
+  const sb = await createClient();
+  const { error } = await sb.rpc("correct_entry", {
+    entry_id: entryId,
+    new_type: type,
+    new_amount: amount,
+    new_value_date: valueDate,
+    new_interest_month: type === "interest_payout" ? `${month}-01` : null,
+    new_description: description,
+  });
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath(`/admin/clients/${clientId}`);
+  redirect(`/admin/clients/${clientId}?edited=1`);
+}
+
+/** User ids of a client's logins (to remove them from the sign-in service after closing or deleting). */
+async function clientLoginIds(clientId: string): Promise<string[]> {
+  const { data } = await createServiceClient().from("profiles").select("user_id").eq("client_id", clientId);
+  return (data ?? []).map((p) => p.user_id as string);
+}
+
+export async function closeClient(_: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const clientId = str(fd, "client_id");
+  if (!UUID.test(clientId)) return { error: "Unknown client." };
+  const logins = await clientLoginIds(clientId);
+  const sb = await createClient();
+  // The database checks the admin, the typed name and the zero balance.
+  const { error } = await sb.rpc("close_client", { cid: clientId, confirm_name: str(fd, "confirm_name") });
+  if (error) return { error: friendlyDbError(error.message) };
+  const svc = createServiceClient();
+  for (const id of logins) {
+    await svc.auth.admin.deleteUser(id); // the login profile goes with it
+    await audit(admin.userId, "remove_login", id, { client_id: clientId });
+  }
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/clients/${clientId}`);
+}
+
+export async function deleteClient(_: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const clientId = str(fd, "client_id");
+  if (!UUID.test(clientId)) return { error: "Unknown client." };
+  const logins = await clientLoginIds(clientId);
+  const sb = await createClient();
+  // The database checks the admin, the typed name and that there are no entries at all.
+  const { error } = await sb.rpc("delete_client", { cid: clientId, confirm_name: str(fd, "confirm_name") });
+  if (error) return { error: friendlyDbError(error.message) };
+  const svc = createServiceClient();
+  for (const id of logins) {
+    await svc.auth.admin.deleteUser(id);
+    await audit(admin.userId, "remove_login", id, { client_id: clientId });
+  }
+  revalidatePath("/admin", "layout");
+  redirect("/admin?deleted=1");
+}

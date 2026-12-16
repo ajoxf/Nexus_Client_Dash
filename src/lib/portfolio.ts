@@ -12,7 +12,8 @@ import { D, type Dec } from "./money";
 import { interestSchedule, liveEntries, monthlyRateOf, type DayCount, type LedgerRow, type MonthInterest, type RateRow } from "./interest";
 import { daysInMonth, monthsBetween } from "./dates";
 
-export type ClientBook = { id: string; name: string; ledger: LedgerRow[]; rates: RateRow[] };
+/** closed: the account was closed. Its history still counts in past months; it raises no payable alerts. */
+export type ClientBook = { id: string; name: string; ledger: LedgerRow[]; rates: RateRow[]; closed?: boolean };
 
 export type FundMonth = {
   month: string; // YYYY-MM
@@ -150,6 +151,7 @@ export function fundSummary(books: ClientBook[], asOf: string, dayCount: DayCoun
   // is not listed and adds nothing to the total payable.
   const payables: Payable[] = [];
   for (const b of books) {
+    if (b.closed) continue;
     const done = [...(schedules.get(b.id)?.values() ?? [])].filter((m) => !m.partial).sort((x, y) => (x.month < y.month ? -1 : 1));
     const net = sumKnown(done.map((m) => m.outstanding));
     if (net !== null && !net.gt(0)) continue;

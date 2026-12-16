@@ -20,7 +20,9 @@ export default async function AdminHome() {
     return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
   })();
 
-  const rows = clients.map((c) => {
+  // Closed accounts are left out of the list and the totals; they are listed separately at the bottom.
+  const closedClients = clients.filter((c) => c.closed_at);
+  const rows = clients.filter((c) => !c.closed_at).map((c) => {
     const b = balances.find((x) => x.client_id === c.id);
     const cl = ledger.filter((e) => e.client_id === c.id);
     const cr = rates.filter((r) => r.client_id === c.id);
@@ -79,7 +81,7 @@ export default async function AdminHome() {
                   <MoneyTh currency="USD">Paid</MoneyTh>
                   <MoneyTh currency="USD">Outstanding</MoneyTh>
                   <MoneyTh currency="USD">Accrued this month</MoneyTh>
-                  <th className="px-2 py-2">Latest movement</th>
+                  <th className="px-2 py-2">Last entry</th>
                 </tr>
               </thead>
               <tbody>
@@ -105,10 +107,24 @@ export default async function AdminHome() {
           </div>
         )}
         <p className="mt-3 text-xs text-slate-500">
-          Interest due is calculated on the daily capital balance at the client&apos;s rate. Clients see their own figures.
-          “—” means it cannot be calculated (for example, no rate set for days with a balance).
+          Interest due is a staff guide: the daily capital balance at the client&apos;s rate. Clients do not see it; they see
+          interest paid and the return it gives. “—” means it cannot be calculated (for example, no rate set for days with a balance).
         </p>
       </Card>
+
+      {closedClients.length > 0 && (
+        <details className="mt-8 border border-slate-200 bg-white px-4 py-3 sm:px-6">
+          <summary className="cursor-pointer label text-slate-700">Closed accounts ({closedClients.length})</summary>
+          <ul className="mt-3 divide-y divide-slate-100 text-sm">
+            {closedClients.map((c) => (
+              <li key={c.id} className="flex justify-between gap-3 py-2">
+                <Link href={`/admin/clients/${c.id}`} className="text-indigo-800 underline-offset-4 hover:underline">{c.display_name}</Link>
+                <span className="text-slate-500">Closed {formatDate(c.closed_at!.slice(0, 10))}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </Shell>
   );
 }

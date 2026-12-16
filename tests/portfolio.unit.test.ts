@@ -126,3 +126,14 @@ describe("range and reversals", () => {
     expect(s(f.months.find((m) => m.month === "2026-11")!.capitalIn)).toBe("0.00");
   });
 });
+
+describe("closed accounts", () => {
+  test("a closed account raises no payable alert; an open one with the same figures does (control)", () => {
+    const rows = [e("capital_in", "100000.00", "2026-10-01")];
+    const open = fundSummary([{ id: "fake-open", name: "FAKE Open", ledger: rows, rates: onePct }], "2026-12-15", "month");
+    expect(open.payables).toHaveLength(1);
+    const shut = fundSummary([{ id: "fake-closed", name: "FAKE Closed", ledger: rows, rates: onePct, closed: true }], "2026-12-15", "month");
+    expect(shut.payables).toHaveLength(0);
+    expect(s(shut.payable)).toBe("0.00");
+  });
+});

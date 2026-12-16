@@ -2,6 +2,15 @@
 export function friendlyDbError(message: string | undefined | null): string {
   const m = message ?? "";
   if (/future/.test(m)) return "The value date cannot be in the future.";
+  if (/account is closed/.test(m)) return "This account is closed. Nothing can be added or changed.";
+  if (/already closed/.test(m)) return "This account is already closed.";
+  if (/does not match/.test(m)) return "The name typed does not match this client. Type it exactly as shown.";
+  if (/balance must be zero/.test(m)) return "The capital balance must be zero before closing. Record the final withdrawal first.";
+  if (/has entries/.test(m)) return "This client has entries and cannot be deleted. Close the account instead.";
+  if (/already cancelled/.test(m)) return "That entry was already cancelled.";
+  if (/correction cannot be edited/.test(m)) return "A correction cannot be edited.";
+  if (/cannot be moved/.test(m)) return "A rate cannot be moved to another client.";
+  if (/amount_check/.test(m)) return "Enter an amount greater than zero.";
   if (/cannot itself be reversed/.test(m)) return "A correction cannot itself be reversed. Add a new entry instead.";
   if (/same client/.test(m)) return "That entry belongs to a different client.";
   if (/ledger_entries_reverses_id_key|duplicate key.*reverses/.test(m)) return "That entry has already been reversed.";

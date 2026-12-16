@@ -46,6 +46,7 @@
   --color-amber-800: #6f5524;
   --color-red-50: #f8eded;
   --color-red-700: #9b2c2c;
+  --color-red-800: #7a2222;
 
   /* Square cards; rounded-lg (inputs and buttons) is softer. No drop shadows */
   --radius-sm: 2px;
@@ -71,7 +72,7 @@
   text-transform: uppercase;
 }
 thead th {
-  vertical-align: bottom;
+  vertical-align: top; /* every title starts on the same line; the currency sits underneath */
   white-space: nowrap;
   font-size: 0.75rem;
   line-height: 1rem;

@@ -33,7 +33,7 @@ export default async function Dashboard() {
 
   const f = fundSummary(
     clients.map((c) => ({
-      id: c.id, name: c.display_name,
+      id: c.id, name: c.display_name, closed: !!c.closed_at,
       ledger: ledger.filter((e) => e.client_id === c.id),
       rates: rates.filter((r) => r.client_id === c.id),
     })),

@@ -1,8 +1,8 @@
 import { ActionForm, SubmitButton } from "./forms";
-import { secondaryButtonCls } from "./ui";
+import { inputCls, labelCls, secondaryButtonCls } from "./ui";
 import { LOGIN_STATUS, type LoginInfo } from "@/lib/logins";
 import { formatDateTime } from "@/lib/dates";
-import { resetTwoFactor, sendPasswordReset, setLoginActive } from "@/app/admin/actions";
+import { changeLoginEmail, resetTwoFactor, sendPasswordReset, setLoginActive } from "@/app/admin/actions";
 
 export function LoginRow({ l, selfId, tz }: { l: LoginInfo; selfId: string; tz: string }) {
   return (
@@ -34,6 +34,18 @@ export function LoginRow({ l, selfId, tz }: { l: LoginInfo; selfId: string; tz: 
           )}
         </div>
       )}
+      <details className="w-full">
+        <summary className="cursor-pointer text-xs text-indigo-700 underline">Change email</summary>
+        <ActionForm action={changeLoginEmail} className="mt-2 flex flex-col gap-3 sm:max-w-md"
+          confirmText="Change the sign-in email? They will sign in with the new address from now on.">
+          <input type="hidden" name="user_id" value={l.userId} />
+          <div>
+            <label htmlFor={`email-${l.userId}`} className={labelCls}>New email</label>
+            <input id={`email-${l.userId}`} name="email" type="email" required className={inputCls} />
+          </div>
+          <div><SubmitButton className={secondaryButtonCls}>Save email</SubmitButton></div>
+        </ActionForm>
+      </details>
     </div>
   );
 }

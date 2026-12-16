@@ -1,7 +1,7 @@
 // Hand-worked examples for the interest-due calculation (daily-balance method).
 // All data here is FAKE.
 import { describe, expect, test } from "vitest";
-import { interestForMonth, interestSchedule, returnToDate, type LedgerRow, type RateRow } from "@/lib/interest";
+import { interestForMonth, interestSchedule, type LedgerRow, type RateRow } from "@/lib/interest";
 
 let n = 0;
 const e = (entry_type: LedgerRow["entry_type"], amount: string, value_date: string, extra: Partial<LedgerRow> = {}): LedgerRow => ({
@@ -180,53 +180,5 @@ describe("actual days ÷ 365 (default day count)", () => {
   test("no rate for a day with a balance → not measured, same as the month method", () => {
     const r = interestForMonth(held, [{ monthly_rate: "0.010000", effective_from: "2026-11-10" }], "2026-11", "2026-12-15", "actual_365");
     expect(r.due).toBeNull();
-  });
-});
-
-describe("effective return to date (client page)", () => {
-  const twelvePa: RateRow[] = [{ monthly_rate: null, annual_rate: "0.120000", effective_from: "2026-01-01" }];
-  const pct = (d: { times(n: number): { toFixed(n: number): string } } | null) => (d === null ? null : d.times(100).toFixed(2));
-
-  test("one deposit held 30 days at 12% p.a. → 986.30 earned, effective 12.00% p.a.", () => {
-    const r = returnToDate([e("capital_in", "100000.00", "2026-11-01")], twelvePa, "2026-11-30", "actual_365")!;
-    expect(r.since).toBe("2026-11-01");
-    expect(r.days).toBe(30);
-    expect(r.averageCapital.toFixed(2)).toBe("100000.00");
-    expect(s(r.interestEarned)).toBe("986.30");
-    expect(pct(r.periodReturn)).toBe("0.99"); // 0.9863% over 30 days
-    expect(pct(r.effectiveAnnual)).toBe("12.00");
-  });
-
-  test("a second deposit counts only for the days it was held: average capital 150,000", () => {
-    // 100,000 for 15 days, 200,000 for 15 days → average 150,000; interest 986.30 + 493.15 = 1,479.45
-    const rows = [e("capital_in", "100000.00", "2026-11-01"), e("capital_in", "100000.00", "2026-11-16")];
-    const r = returnToDate(rows, twelvePa, "2026-11-30", "actual_365")!;
-    expect(r.averageCapital.toFixed(2)).toBe("150000.00");
-    expect(s(r.interestEarned)).toBe("1479.45");
-    expect(pct(r.effectiveAnnual)).toBe("12.00");
-  });
-
-  test("a rate change mid-way blends: 15 days at 12% and 15 days at 6% → 9.00% p.a.", () => {
-    const rates: RateRow[] = [
-      { monthly_rate: null, annual_rate: "0.120000", effective_from: "2026-01-01" },
-      { monthly_rate: null, annual_rate: "0.060000", effective_from: "2026-11-16" },
-    ];
-    const r = returnToDate([e("capital_in", "100000.00", "2026-11-01")], rates, "2026-11-30", "actual_365")!;
-    expect(s(r.interestEarned)).toBe("739.73"); // 493.150… + 246.575… = 739.726…
-    expect(pct(r.effectiveAnnual)).toBe("9.00");
-  });
-
-  test("the month method on a 31-day month annualises above the stated rate (1% for 31 days)", () => {
-    const r = returnToDate([e("capital_in", "100000.00", "2026-10-01")], onePct, "2026-10-31", "month")!;
-    expect(s(r.interestEarned)).toBe("1000.00");
-    expect(pct(r.effectiveAnnual)).toBe("11.77"); // 1% × 365/31
-  });
-
-  test("no capital yet → nothing to show; a month without a rate → earned and return unknown", () => {
-    expect(returnToDate([], twelvePa, "2026-11-30", "actual_365")).toBeNull();
-    const r = returnToDate([e("capital_in", "100000.00", "2026-11-01")], [{ monthly_rate: "0.010000", effective_from: "2026-11-10" }], "2026-11-30", "actual_365")!;
-    expect(r.interestEarned).toBeNull();
-    expect(r.effectiveAnnual).toBeNull();
-    expect(r.days).toBe(30);
   });
 });

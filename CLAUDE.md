@@ -10,25 +10,33 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
 
 - **Ledger, not a trading system.** Entry types: `capital_in`, `capital_out` (withdrawal),
   `interest_payout`, and `reversal` (the only way to correct a mistake; entries are never edited or deleted).
+  "Edit" in the app = `public.correct_entry`: a reversal of the old entry plus the new entry, in one transaction.
 - **Balance** = capital in − capital out. Interest payouts are shown separately and do **not** change the balance.
   There is **no balance limit**: withdrawals may exceed the balance; the ledger just records them.
-- **Interest due** is calculated by the app from the rate the admin sets per client (default 12% p.a.), on the
+- **Interest due (staff-only guide)** is calculated by the app from the rate the admin sets per client (default 12% p.a.), on the
   daily balance, a deposit counting from its own value date; zero or negative balance earns nothing.
   **Day count** (`app_settings.day_count`, admin setting, owner's decision 16 Dec 2026): `actual_365` (default) =
   balance × annual rate ÷ 365 per day (leap years still ÷ 365); `month` = balance × monthly rate ÷ days in month
-  (a full month = exactly the monthly rate). Changing it recalculates every month, past ones included. Clients see their own rate and interest due/paid/outstanding.
+  (a full month = exactly the monthly rate). Changing it recalculates every month, past ones included. **Clients never see the rate or interest
+  due/outstanding** (owner's decision 16 Dec 2026; RLS: rates readable by staff only).
   Rates are shown and entered **per annum** (default) or **per month**, chosen by the admin in Settings
   (`app_settings.rate_basis`). Simple, not compounded: 12% p.a. = 1% p.m. A rate is stored exactly as entered
   (`monthly_rate` or `annual_rate`); an annual rate counts as ÷ 12 per month. Payouts are entered by hand;
   the app never moves money.
-- **Roles:** `admin` (everything, incl. clients, logins, rates), `accountant` (read all clients, add/reverse
-  entries), `client` (read own data only).
-- **Effective return** (client page and staff client page): interest earned (all months, this month to date)
-  ÷ average daily capital since the first deposit, × 365 ÷ days. Simple, not compounded.
+- **Roles:** `admin` (everything: add/rename/close/delete clients, change login emails, add/edit/remove rates),
+  `accountant` (read all clients, add/edit/reverse entries), `client` (read own data only).
+- **Closing / deleting a client** (admin, client's name typed to confirm, checked again in the DB):
+  `delete_client` only when the client has no entries at all; otherwise `close_client` (capital balance must be 0):
+  login removed, hidden from the client list, no payable alerts, no new entries or rate changes, history kept.
+- **Return (what clients see), based on interest actually PAID** (`src/lib/returns.ts`): per month = interest paid
+  for that month ÷ average daily capital in the month (× 365 ÷ days for p.a.); return to date = payouts ÷ average
+  daily capital from the first deposit to the end of the last finished month, × 365 ÷ days. An unpaid or unfinished
+  month shows "—", not 0%. Simple, not compounded.
 - **Fund dashboard** (`/admin/dashboard`, admin only, admin's landing page): AUM, flows, interest due/paid/payable,
   weighted rate, alerts for interest payable on finished months. Logic in `src/lib/portfolio.ts`. A total with any
   unmeasured part is "—", never a partial sum.
-- **Statements:** only staff can download the CSV statement. Clients view their page only (owner's decision).
+- **Statements:** only staff can download, as PDF (`/statement/pdf`, `src/lib/statement-pdf.ts`) or CSV, for a chosen
+  date range (`src/lib/statement.ts`). File names carry an opaque id, never a name. Clients view their page only.
 - **Currency:** USD only for now. **Timezone:** admin-configurable in Settings (stored in `app_settings`);
   default Gulf Standard Time (`Asia/Dubai`, UTC+4). Never hard-code a timezone.
 
