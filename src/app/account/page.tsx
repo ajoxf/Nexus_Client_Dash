@@ -1,11 +1,11 @@
 import { Card, PageHeader, Shell, Stat, StatGrid } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import { requireClient } from "@/lib/viewer";
-import { getDayCount, getTimezone } from "@/lib/settings";
+import { getDayCount, getRateBasis, getShowRateToClients, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
-import { getBalance, getClient, getLedger, getRates } from "@/lib/data";
+import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { interestSchedule } from "@/lib/interest";
-import { D } from "@/lib/money";
+import { D, formatRate } from "@/lib/money";
 import { monthlyReturns, returnToDate } from "@/lib/returns";
 import { ReturnPanel, ReturnsTable } from "@/components/return-panel";
 import { formatDate, todayIn } from "@/lib/dates";
@@ -15,7 +15,7 @@ import { formatAmount } from "@/lib/money";
 // payouts give (owner's decision, 16 Dec 2026). No "outstanding" figure.
 export default async function AccountPage() {
   const viewer = await requireClient();
-  const [tz, dayCount] = await Promise.all([getTimezone(), getDayCount()]);
+  const [tz, dayCount, showRate, basis] = await Promise.all([getTimezone(), getDayCount(), getShowRateToClients(), getRateBasis()]);
   const sb = await createClient();
   const clientId = viewer.clientId!;
   const [client, balance, ledger, rates] = await Promise.all([getClient(sb, clientId), getBalance(sb, clientId), getLedger(sb, clientId), getRates(sb, clientId)]);
@@ -42,7 +42,8 @@ export default async function AccountPage() {
         <Stat label={`Total invested (${cur})`} value={formatAmount(balance?.capital_in_total)} />
         <Stat label={`Total withdrawn (${cur})`} value={formatAmount(balance?.capital_out_total)} />
       </StatGrid>
-      <StatGrid className="mt-4 sm:grid-cols-3">
+      <StatGrid className={`mt-4 ${showRate ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+        {showRate && <Stat label="Your interest rate" value={formatRate(rateOn(rates, today), basis)} sub={`As of ${formatDate(today)}`} />}
         <Stat label={`Interest accrued (${cur})`} value={formatAmount(accruedTotal)} sub={`Earned to ${formatDate(today)}, updated daily`} />
         <Stat label={`Interest paid out (${cur})`} value={formatAmount(balance?.interest_paid_total)} sub="Total so far" />
         <Stat label={`Interest balance (${cur})`} value={formatAmount(interestBalance)} sub="Accrued − paid out" />

@@ -66,8 +66,13 @@ function balanceOn(live: LedgerRow[], day: string): Dec {
 
 function rateOn(rates: RateRow[], day: string): Dec | null {
   let best: RateRow | null = null;
-  for (const r of rates) if (r.effective_from <= day && (!best || r.effective_from > best.effective_from)) best = r;
-  return best ? monthlyRateOf(best) : null;
+  let first: RateRow | null = null;
+  for (const r of rates) {
+    if (r.effective_from <= day && (!best || r.effective_from > best.effective_from)) best = r;
+    if (!first || r.effective_from < first.effective_from) first = r;
+  }
+  const use = best ?? first; // before the first rate's date, the first rate applies (as in interest.ts)
+  return use ? monthlyRateOf(use) : null;
 }
 
 function monthEnd(month: string): string {

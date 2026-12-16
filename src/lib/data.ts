@@ -94,5 +94,6 @@ export async function listAllRates(sb: SB): Promise<(RateRow & { client_id: stri
 /** Rate in force on a date (latest effective_from on or before it), or null. */
 export function rateOn<R extends RateRow>(rates: R[], day: string): R | null {
   const r = rates.filter((x) => x.effective_from <= day).sort((a, b) => (a.effective_from < b.effective_from ? 1 : -1))[0];
-  return r ?? null;
+  // Before the first rate's date, the first rate applies (as in interest.ts).
+  return r ?? [...rates].sort((a, b) => (a.effective_from < b.effective_from ? -1 : 1))[0] ?? null;
 }

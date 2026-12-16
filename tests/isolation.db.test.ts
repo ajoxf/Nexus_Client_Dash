@@ -233,6 +233,19 @@ describe("settings (timezone)", () => {
       expect((await act(db, as.admin, "update public.app_settings set rate_basis = 'weekly'")).error).toMatch(/rate_basis/);
     }));
 
+  test("show rate to clients: off by default; only the admin can turn it on", () =>
+    withRollback(async (db) => {
+      await seed(db);
+      const def = await su(db, "select column_default from information_schema.columns where table_name = 'app_settings' and column_name = 'show_rate_to_clients'");
+      expect(def[0].column_default).toBe("false");
+      await su(db, "update public.app_settings set show_rate_to_clients = false"); // start from off (rolled back)
+      expect((await act(db, as.clientA, "select show_rate_to_clients from public.app_settings")).rows).toEqual([{ show_rate_to_clients: false }]);
+      const upd = "update public.app_settings set show_rate_to_clients = true returning show_rate_to_clients";
+      expect((await act(db, as.clientA, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.accountant, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.admin, upd)).rows).toEqual([{ show_rate_to_clients: true }]); // control
+    }));
+
   test("interest day count: anyone can read it (default actual/365); only the admin can change it", () =>
     withRollback(async (db) => {
       await seed(db);

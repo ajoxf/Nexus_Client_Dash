@@ -10,11 +10,13 @@
 // - balance = capital in − capital out, using entries with value date ≤ d.
 //   Interest payouts never change the balance. Reversed entries and their reversals are ignored
 //   entirely (a reversal means the original never happened).
-// - monthly_rate(d) = the client's rate with the latest effective_from ≤ d.
+// - monthly_rate(d) = the client's rate with the latest effective_from ≤ d. Days BEFORE the client's first rate use
+//   that first rate (owner's decision, 16 Dec 2026: interest accrues from the first deposit, whatever date the rate
+//   was entered with).
 // - A whole month at a constant balance B and rate r gives exactly B × r.
 // - Rounded once, half-up to the cent, at the end of the month's sum.
 // - A zero or negative balance earns nothing that day (never negative interest).
-// - If any day has a positive balance but no rate, the month's figure is NOT measured (null → "—").
+// - If the client has no rate at all, a month with a balance is NOT measured (null → "—").
 // - The current month is computed up to the as-of date and flagged as partial.
 import { D, type Dec } from "./money";
 import { daysInMonth, monthsBetween } from "./dates";
@@ -74,10 +76,12 @@ export function liveEntries(rows: LedgerRow[]): LedgerRow[] {
 
 function rateRowOn(rates: RateRow[], day: string): RateRow | null {
   let best: RateRow | null = null;
+  let first: RateRow | null = null;
   for (const r of rates) {
     if (r.effective_from <= day && (!best || r.effective_from > best.effective_from)) best = r;
+    if (!first || r.effective_from < first.effective_from) first = r;
   }
-  return best;
+  return best ?? first; // before the first rate's date: the first rate applies
 }
 
 /** The fraction of the balance earned on one day, or null if no rate is in force. */
@@ -148,7 +152,7 @@ export function interestForMonth(rows: LedgerRow[], rates: RateRow[], month: str
     outstanding: due ? due.minus(paid) : null,
     partial,
     daysCounted: days,
-    note: missingRate ? "No interest rate set for some days with a balance" : null,
+    note: missingRate ? "No interest rate set for this client" : null,
     steps,
   };
 }

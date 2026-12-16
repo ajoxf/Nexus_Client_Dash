@@ -65,9 +65,14 @@ describe("interest due for one month", () => {
     expect(r.daysCounted).toBe(15);
   });
 
-  test("no rate for days with a balance → not measured (null, shown as —), never 0.00", () => {
+  test("days before the first rate's date use the first rate (interest accrues from the first deposit)", () => {
     const rates = [{ monthly_rate: "0.01", effective_from: "2026-11-10" }];
     const r = interestForMonth([e("capital_in", "100000.00", "2026-11-01")], rates, "2026-11", "2026-12-15", "month");
+    expect(s(r.due)).toBe("1000.00"); // the whole of November at 1%, not just from the 10th
+  });
+
+  test("no rate at all for a client with a balance → not measured (null, shown as —), never 0.00", () => {
+    const r = interestForMonth([e("capital_in", "100000.00", "2026-11-01")], [], "2026-11", "2026-12-15", "month");
     expect(r.due).toBeNull();
     expect(r.outstanding).toBeNull();
     expect(r.note).toMatch(/No interest rate/);
@@ -177,9 +182,11 @@ describe("actual days ÷ 365 (default day count)", () => {
     // +0.0021 for February → +0.0117 in total, so the year is 12,000.01, not a figure that hides the rounding.
     expect(year.toFixed(2)).toBe("12000.01");
   });
-  test("no rate for a day with a balance → not measured, same as the month method", () => {
-    const r = interestForMonth(held, [{ monthly_rate: "0.010000", effective_from: "2026-11-10" }], "2026-11", "2026-12-15", "actual_365");
-    expect(r.due).toBeNull();
+  test("days before the first rate use it; no rate at all → not measured, same as the month method", () => {
+    const late = interestForMonth(held, [{ monthly_rate: "0.010000", effective_from: "2026-11-10" }], "2026-11", "2026-12-15", "actual_365");
+    const early = interestForMonth(held, [{ monthly_rate: "0.010000", effective_from: "2026-01-01" }], "2026-11", "2026-12-15", "actual_365");
+    expect(late.due?.toFixed(2)).toBe(early.due?.toFixed(2));
+    expect(interestForMonth(held, [], "2026-11", "2026-12-15", "actual_365").due).toBeNull();
   });
 });
 

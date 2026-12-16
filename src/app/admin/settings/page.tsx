@@ -1,14 +1,14 @@
 import { Card, PageHeader, Shell, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { requireAdmin } from "@/lib/viewer";
-import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
+import { getDayCount, getRateBasis, getShowRateToClients, getTimezone } from "@/lib/settings";
 import { formatDateTime, todayIn, formatDate, tzOffset } from "@/lib/dates";
-import { setDayCount, setRateBasis, setTimezone } from "../actions";
+import { setDayCount, setRateBasis, setShowRateToClients, setTimezone } from "../actions";
 import { roleLabel, staffNav } from "../nav";
 
 export default async function SettingsPage() {
   const viewer = await requireAdmin();
-  const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
+  const [tz, basis, dayCount, showRate] = await Promise.all([getTimezone(), getRateBasis(), getDayCount(), getShowRateToClients()]);
   const zones = Intl.supportedValuesOf("timeZone");
   const now = new Date();
   return (
@@ -65,6 +65,23 @@ export default async function SettingsPage() {
             </select>
           </div>
           <div><SubmitButton>Save day count</SubmitButton></div>
+        </ActionForm>
+      </Card>
+
+      <Card title="Interest rate on client pages" className="mt-8 max-w-xl">
+        <p className="mb-4 text-sm text-slate-600">
+          Whether clients see their interest rate on their page. Clients always see interest accrued, which is worked
+          out from their rate, so hiding the rate only takes the figure off the page.
+        </p>
+        <ActionForm action={setShowRateToClients} className="flex flex-col gap-3">
+          <div>
+            <label htmlFor="show_rate_to_clients" className={labelCls}>Interest rate on client pages</label>
+            <select id="show_rate_to_clients" name="show_rate_to_clients" defaultValue={showRate ? "show" : "hide"} className={inputCls}>
+              <option value="hide">Hide</option>
+              <option value="show">Show</option>
+            </select>
+          </div>
+          <div><SubmitButton>Save</SubmitButton></div>
         </ActionForm>
       </Card>
     </Shell>

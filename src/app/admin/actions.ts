@@ -227,6 +227,17 @@ export async function setRateBasis(_: FormState, fd: FormData): Promise<FormStat
   return { ok: basis === "annual" ? "Rates are now shown and entered per annum." : "Rates are now shown and entered per month." };
 }
 
+export async function setShowRateToClients(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const show = str(fd, "show_rate_to_clients");
+  if (show !== "show" && show !== "hide") return { error: "Choose whether clients see their rate." };
+  const sb = await createClient();
+  const { error } = await sb.from("app_settings").update({ show_rate_to_clients: show === "show" }).eq("id", true);
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: show === "show" ? "Clients now see their interest rate." : "The interest rate is now hidden from clients." };
+}
+
 export async function setDayCount(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const dayCount = str(fd, "day_count");

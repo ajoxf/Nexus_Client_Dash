@@ -20,7 +20,10 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   (a full month = exactly the monthly rate). Changing it recalculates every month, past ones included. **Clients see "interest accrued"** (the same calculation,
   on their own account, to today, updated daily), "interest paid out" and "interest balance" (= accrued − paid out)
   (owner's decision 16 Dec 2026, so a client can infer their rate). RLS: a client reads only their OWN rate rows;
-  staff read all. Days before a client's first rate have no rate: accrued shows "—" (set the rate from the first deposit).
+  staff read all. Days before a client's first rate use that first rate (interest accrues from the first deposit);
+  only a client with no rate at all shows "—".
+  Whether the rate itself is shown on client pages is an admin setting (`app_settings.show_rate_to_clients`, off by
+  default). The client's breakdown never shows a "Rate changed" line (runs at one balance are merged).
   Rates are shown and entered **per annum** (default) or **per month**, chosen by the admin in Settings
   (`app_settings.rate_basis`). Simple, not compounded: 12% p.a. = 1% p.m. A rate is stored exactly as entered
   (`monthly_rate` or `annual_rate`); an annual rate counts as ÷ 12 per month. Payouts are entered by hand;

@@ -20,8 +20,17 @@ const head = "whitespace-nowrap px-2 py-1.5 text-right font-normal";
  * the month turns into the return. Without a rate the Interest column shows "—".
  */
 export function ReturnBreakdown({ m, acc }: { m: MonthReturn; acc?: MonthInterest; own?: boolean }) {
-  const steps: { from: string; to: string; days: number; balance: Dec; change: Dec; interest: Dec | null }[] =
-    acc && acc.steps.length ? acc.steps : m.steps.map((s) => ({ ...s, interest: null }));
+  type Line = { from: string; to: string; days: number; balance: Dec; change: Dec; interest: Dec | null };
+  // One line per run of days at one balance: a rate change part-way through is merged, not shown as its own line.
+  const steps: Line[] = [];
+  for (const s of acc && acc.steps.length ? acc.steps : m.steps.map((x) => ({ ...x, interest: null }))) {
+    const last = steps[steps.length - 1];
+    if (last && s.change.isZero() && last.balance.eq(s.balance)) {
+      last.to = s.to;
+      last.days += s.days;
+      last.interest = last.interest && s.interest ? last.interest.plus(s.interest) : null;
+    } else steps.push({ ...s });
+  }
   if (steps.length === 0) return <p className="text-xs text-slate-500">No balance this month.</p>;
   const total = acc?.due ?? null;
   // "(10,000.00 × 8 + 210,000.00 × 8)": the money invested, each amount for the days it was held.
@@ -39,10 +48,10 @@ export function ReturnBreakdown({ m, acc }: { m: MonthReturn; acc?: MonthInteres
           </tr>
         </thead>
         <tbody>
-          {steps.map((s, i) => (
+          {steps.map((s) => (
             <tr key={s.from} className="border-b border-slate-100">
               <td className="whitespace-nowrap py-1.5 pr-2">{dateRange(s.from, s.to)}</td>
-              <td className={cell}><Change c={s.change} same={i > 0 && steps[i - 1].balance.eq(s.balance) ? "Rate changed" : "Brought forward"} /></td>
+              <td className={cell}><Change c={s.change} /></td>
               <td className={cell}>{formatAmount(s.balance)}</td>
               <td className={cell}>{s.days}</td>
               <td className={`${cell} pr-0`}>{formatAmount(s.interest)}</td>
@@ -103,7 +112,7 @@ export function InterestBreakdown({ steps, dayCount, daysInMonth }: { steps: Int
         {steps.map((s, i) => (
           <tr key={s.from} className="border-b border-slate-100">
             <td className="whitespace-nowrap py-1.5 pr-2">{dateRange(s.from, s.to)}</td>
-            <td className={cell}><Change c={s.change} same={i > 0 && steps[i - 1].balance.eq(s.balance) ? "Rate changed" : "Brought forward"} /></td>
+            <td className={cell}><Change c={s.change} same={i === 0 ? "Brought forward" : ""} /></td>
             <td className={cell}>{formatAmount(s.balance)}</td>
             <td className={cell}>{s.rate ? `${pct(s.rate)} ${per}` : "No rate set"}</td>
             <td className={cell}>{s.days}</td>
