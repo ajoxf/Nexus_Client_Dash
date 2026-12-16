@@ -53,10 +53,9 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
 10. **Ledger is append-only.** No UPDATE/DELETE on `ledger_entries`; corrections are reversal entries.
 11. **Audit log** records data changes and logins (actor id, action, target id, time; no PII).
 12. **No PR, no invites to real people, no production deploy** unless the owner asks explicitly.
-13. **Compliance:** the disclaimer (`src/content/disclaimer.ts`, footer + public `/disclaimer` page) is a DRAFT
-    written at the owner's request (16 Dec 2026), marked DRAFT on every page. Do not add claims about licences,
-    regulators or governing law; the owner's compliance adviser must approve the wording before go-live, then set
-    `DISCLAIMER_STATUS = "approved"`.
+13. **Compliance:** no disclaimer is shown for now (owner's decision, 16 Dec 2026). A draft disclaimer page and
+    footer exist in git history (commit d154577) if it is wanted again. Do not invent legal text; any disclaimer
+    must be approved by the owner's compliance adviser before go-live.
 
 ## Commands
 
