@@ -6,7 +6,7 @@ import { confirmLink } from "./actions";
 // person presses Continue, so email security scanners that pre-open links cannot use it up.
 export default async function ConfirmPage({ searchParams }: { searchParams: Promise<{ token_hash?: string; type?: string }> }) {
   const { token_hash = "", type = "" } = await searchParams;
-  const title = type === "recovery" ? "Reset your password" : "Welcome to Nexus";
+  const title = type === "recovery" ? "Reset your password" : "Welcome to Nordstar Access";
   return (
     <AuthCard title={title}>
       <ActionForm action={confirmLink} className="flex flex-col gap-4">

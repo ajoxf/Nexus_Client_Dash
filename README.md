@@ -1,4 +1,4 @@
-# Nexus Client Dashboard
+# Nordstar Access (client dashboard)
 
 Private web dashboard where each client signs in (email, password and an authenticator-app code) and
 sees their own capital account: money paid in, withdrawals, interest payouts and balance.

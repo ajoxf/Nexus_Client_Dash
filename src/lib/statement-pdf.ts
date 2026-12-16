@@ -34,9 +34,9 @@ const signed = (d: Dec | null) => (d === null ? "-" : d.isNegative() ? `-${forma
 
 export async function statementPdf(s: Statement, opts: { clientName: string; reference: string; currency: string; issued: string; ledger: StatementRow[] }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle("Nexus capital account statement");
-  doc.setProducer("Nexus");
-  doc.setCreator("Nexus");
+  doc.setTitle("Nordstar Access capital account statement");
+  doc.setProducer("Nordstar Access");
+  doc.setCreator("Nordstar Access");
   const reg = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const pages: PDFPage[] = [];
@@ -55,7 +55,11 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
     const band = first ? 78 : 44;
     p.drawRectangle({ x: 0, y: H - band, width: W, height: band, color: NAVY });
     p.drawRectangle({ x: 0, y: H - band - 3, width: W, height: 3, color: BRASS });
-    p.drawText("N E X U S", { x: M, y: H - (first ? 42 : 28), size: first ? 16 : 11, font: bold, color: rgb(1, 1, 1) });
+    // Wordmark: "NORDSTAR" bold, "ACCESS" regular and slightly dimmer, letter-spaced as on the site.
+    const markSize = first ? 15 : 10.5;
+    const mark = "N O R D S T A R     ";
+    p.drawText(mark, { x: M, y: H - (first ? 42 : 28), size: markSize, font: bold, color: rgb(1, 1, 1) });
+    p.drawText("A C C E S S", { x: M + bold.widthOfTextAtSize(mark, markSize), y: H - (first ? 42 : 28), size: markSize, font: reg, color: rgb(0.85, 0.87, 0.9) });
     if (first) p.drawRectangle({ x: M, y: H - 50, width: 24, height: 1, color: BRASS });
     text(p, "Capital account statement", W - M, H - (first ? 42 : 28), { size: first ? 11 : 9, color: rgb(1, 1, 1), right: true });
     return p;
@@ -163,7 +167,7 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
   }
   pages.forEach((pg, i) => {
     pg.drawRectangle({ x: M, y: 34, width: W - 2 * M, height: 0.4, color: RULE });
-    text(pg, `Nexus · Capital account statement · ${formatDate(s.from)} to ${formatDate(s.to)}`, M, 22, { size: 7.5, color: MUTED });
+    text(pg, `Nordstar Access · Capital account statement · ${formatDate(s.from)} to ${formatDate(s.to)}`, M, 22, { size: 7.5, color: MUTED });
     text(pg, `Page ${i + 1} of ${pages.length}`, W - M, 22, { size: 7.5, color: MUTED, right: true });
   });
   return doc.save();

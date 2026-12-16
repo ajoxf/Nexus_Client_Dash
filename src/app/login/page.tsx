@@ -2,7 +2,7 @@ import { AuthCard } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
 const NOTICES: Record<string, string> = {
-  "no-access": "This login does not have access. Please contact Nexus.",
+  "no-access": "This login does not have access. Please contact Nordstar.",
   link: "That link is invalid or has expired. Please ask for a new one.",
   "signed-out": "You have been signed out.",
 };

@@ -17,7 +17,7 @@ export async function startEnrollment(): Promise<Enrollment> {
   }
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
-    issuer: "Nexus",
+    issuer: "Nordstar Access",
     friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`,
   });
   if (error || !data) return { error: "Could not start the set-up. Please reload and try again." };

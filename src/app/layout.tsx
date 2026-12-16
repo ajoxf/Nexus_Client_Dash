@@ -6,8 +6,8 @@ import { Brand } from "@/components/ui";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Nexus",
-  description: "Nexus client account",
+  title: "Nordstar Access",
+  description: "Nordstar Access: your capital account",
   robots: { index: false, follow: false },
 };
 

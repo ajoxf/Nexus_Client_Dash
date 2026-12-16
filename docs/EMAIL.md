@@ -1,6 +1,6 @@
 # Email setup (invitations and password resets)
 
-Nexus sends only two kinds of email, both through Supabase:
+Nordstar Access sends only two kinds of email, both through Supabase:
 
 - **Invitation**: when the admin invites a client or staff member. The link lets them choose a password.
 - **Password reset**: when someone clicks "Forgot your password?", or the admin clicks
@@ -35,7 +35,7 @@ Supabase dashboard → project **nexus-client-dash** → **Authentication**:
 
 1. **Emails → SMTP Settings → Enable custom SMTP**:
    - Sender email: `no-reply@mail.yourfirm.com`
-   - Sender name: `Nexus`
+   - Sender name: `Nordstar Access`
    - Host: `smtp.resend.com`
    - Port: `465`
    - Username: `resend`
@@ -44,12 +44,12 @@ Supabase dashboard → project **nexus-client-dash** → **Authentication**:
 2. **Rate limits**: set "Emails sent per hour" to about 30. That is plenty for 20 clients and still
    stops anyone misusing the reset form.
 3. **URL Configuration**:
-   - Site URL: `https://nexus-client-dash.vercel.app` (or your own domain later)
+   - Site URL: `https://access.nordstarpro.com`
    - Redirect URLs: add the same address.
 4. **Emails → Templates**:
-   - **Invite user**: subject `Your Nexus account`; replace the body with the whole contents of
+   - **Invite user**: subject `Your Nordstar Access account`; replace the body with the whole contents of
      `supabase/templates/invite.html` (from `<!DOCTYPE html>` to `</html>`).
-   - **Reset password**: subject `Reset your Nexus password`; replace the body with the whole contents of
+   - **Reset password**: subject `Reset your Nordstar Access password`; replace the body with the whole contents of
      `supabase/templates/recovery.html`.
 
    Both emails use the portal's look (navy header, gold rule, white panel) and are built with tables and
@@ -63,8 +63,8 @@ Supabase dashboard → project **nexus-client-dash** → **Authentication**:
 ## 3. Test with your own address
 
 1. Sign in as admin, go to **Staff logins**, and invite your own email as an accountant.
-2. The email should arrive within a minute, from `Nexus <no-reply@mail.yourfirm.com>`.
-   Check that it is not in spam, and that the link opens `https://nexus-client-dash.vercel.app/auth/confirm`.
+2. The email should arrive within a minute, from `Nordstar Access <no-reply@mail.yourfirm.com>`.
+   Check that it is not in spam, and that the link opens `https://access.nordstarpro.com/auth/confirm`.
 3. Set a password, set up the authenticator, and check you land on the client list.
 4. As admin, click **Send password reset email** on that login and check the reset email arrives too.
 5. Disable the test login afterwards (Staff logins → Disable login).

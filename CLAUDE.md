@@ -1,6 +1,10 @@
 @AGENTS.md
 
-# Nexus Client Dashboard
+# Nordstar Access (client dashboard)
+
+Product name: **Nordstar Access**, at access.nordstarpro.com (owner's decision, 16 Dec 2026). The repo,
+database and local containers keep their internal "nexus" names; "NEXUS" in rule 8 is the trading desk, never shown
+to clients.
 
 A secure web dashboard. Each client logs in (email + password + authenticator-app code) and sees
 only their own capital account: money paid in, withdrawals, interest payouts, and their balance.

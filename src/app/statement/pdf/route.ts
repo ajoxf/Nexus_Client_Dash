@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(Buffer.from(pdf), {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `attachment; filename="nexus-statement-${client.id.slice(0, 8)}-${from}-to-${q.to}.pdf"`,
+      "content-disposition": `attachment; filename="nordstar-statement-${client.id.slice(0, 8)}-${from}-to-${q.to}.pdf"`,
       "cache-control": "private, no-store",
     },
   });

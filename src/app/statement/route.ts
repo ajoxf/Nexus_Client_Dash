@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   const money = (d: Dec | null) => (d === null ? "—" : d.toFixed(2));
   const pct = (d: Dec | null) => (d ? d.times(100).toFixed(2) : "—");
   const lines = [
-    csvRow(["Nexus statement"]),
+    csvRow(["Nordstar Access statement"]),
     csvRow(["Period", `${formatDate(from)} to ${formatDate(q.to)}`]),
     csvRow(["Issued", formatDateTime(new Date(), tz)]),
     csvRow(["Currency", balance.currency]),
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse("﻿" + lines.join("\r\n") + "\r\n", {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="nexus-statement-${clientId.slice(0, 8)}-${from}-to-${q.to}.csv"`,
+      "content-disposition": `attachment; filename="nordstar-statement-${clientId.slice(0, 8)}-${from}-to-${q.to}.csv"`,
       "cache-control": "private, no-store",
     },
   });

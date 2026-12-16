@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { NavLinks } from "./nav-links";
 
-/** Wordmark: letter-spaced capitals with a thin brass rule. */
+/** Wordmark "NORDSTAR ACCESS": letter-spaced capitals ("Access" lighter) with a thin brass rule. */
 export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "sm" | "md" | "lg" }) {
   const text = tone === "light" ? "text-white" : "text-indigo-900";
   const sz = size === "lg" ? "text-2xl tracking-[0.32em]" : size === "sm" ? "text-sm tracking-[0.28em]" : "text-lg tracking-[0.3em]";
   return (
     <span className={`inline-flex flex-col items-start gap-1 font-semibold leading-none ${text} ${sz}`}>
-      NEXUS
+      <span className="whitespace-nowrap">NORDSTAR <span className="font-normal opacity-75">ACCESS</span></span>
       <span aria-hidden className={`h-px w-8 ${tone === "light" ? "bg-brass-300" : "bg-brass-500"}`} />
     </span>
   );

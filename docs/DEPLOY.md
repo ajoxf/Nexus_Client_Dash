@@ -1,4 +1,4 @@
-# Deploying Nexus (preview first, production only when the owner says so)
+# Deploying Nordstar Access (preview first, production only when the owner says so)
 
 Nothing here has been run yet. Each step needs the owner's accounts.
 
@@ -36,7 +36,7 @@ login the admin role. After that, the admin invites everyone else from the app (
 
 **Option A: from the Supabase dashboard (no terminal needed)**
 0. First do steps 2.3 (URL Configuration) and 2.4 (email templates) in `docs/EMAIL.md`. The
-   default Supabase invite link does not open the Nexus set-password page.
+   default Supabase invite link does not open the Nordstar Access set-password page.
 1. Supabase → Authentication → Users → **Invite user** → your email. Supabase's built-in sender does
    deliver to members of your own Supabase team, so this works before `docs/EMAIL.md` is done.
 2. Give that login the admin role. In Supabase → SQL Editor (or ask Claude to run it):

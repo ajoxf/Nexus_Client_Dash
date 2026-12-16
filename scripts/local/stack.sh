@@ -63,12 +63,12 @@ case "${1:-}" in
       -e GOTRUE_MFA_TOTP_ENROLL_ENABLED=true -e GOTRUE_MFA_TOTP_VERIFY_ENABLED=true \
       -e GOTRUE_MFA_MAX_ENROLLED_FACTORS=10 \
       -e GOTRUE_SMTP_HOST=127.0.0.1 -e GOTRUE_SMTP_PORT=54325 -e GOTRUE_SMTP_ADMIN_EMAIL=no-reply@nexus.local \
-      -e GOTRUE_SMTP_SENDER_NAME=Nexus \
+      -e GOTRUE_SMTP_SENDER_NAME="Nordstar Access" \
       -e GOTRUE_MAILER_URLPATHS_INVITE=/auth/v1/verify -e GOTRUE_MAILER_URLPATHS_RECOVERY=/auth/v1/verify \
       -e GOTRUE_MAILER_TEMPLATES_INVITE=http://127.0.0.1:54321/templates/invite.html \
       -e GOTRUE_MAILER_TEMPLATES_RECOVERY=http://127.0.0.1:54321/templates/recovery.html \
-      -e GOTRUE_MAILER_SUBJECTS_INVITE="You have been invited to Nexus" \
-      -e GOTRUE_MAILER_SUBJECTS_RECOVERY="Reset your Nexus password" \
+      -e GOTRUE_MAILER_SUBJECTS_INVITE="You have been invited to Nordstar Access" \
+      -e GOTRUE_MAILER_SUBJECTS_RECOVERY="Reset your Nordstar Access password" \
       -e GOTRUE_URI_ALLOW_LIST="http://127.0.0.1:3000/**" \
       supabase/gotrue:v2.199.0 >/dev/null
     for i in $(seq 1 60); do
