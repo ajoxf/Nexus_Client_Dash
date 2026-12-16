@@ -26,6 +26,11 @@ export default async function AccountPage() {
   // Total accrued to date; "—" if any month cannot be worked out (no rate for some days), never a partial sum.
   const accruedTotal = accrued.every((a) => a.due) ? accrued.reduce((t, a) => t.plus(a.due!), new D(0)) : null;
   const interestBalance = accruedTotal && balance ? accruedTotal.minus(balance.interest_paid_total) : null;
+  // Interest is added to the balance at the end of each month (owner's decision, 16 Dec 2026), as in Transactions:
+  // Account balance = capital + interest of finished months − interest paid out. The month in progress is not in it.
+  const finished = accrued.filter((a) => !a.partial);
+  const credited = finished.every((a) => a.due) ? finished.reduce((t, a) => t.plus(a.due!), new D(0)) : null;
+  const accountBalance = credited && balance ? new D(balance.balance).plus(credited).minus(balance.interest_paid_total) : null;
   const cur = balance?.currency ?? "USD";
 
   return (
@@ -36,8 +41,8 @@ export default async function AccountPage() {
         <Stat
           emphasis
           label={`Account balance (${cur})`}
-          value={formatAmount(interestBalance && balance ? new D(balance.balance).plus(interestBalance) : null)}
-          sub="Capital + interest not yet paid out"
+          value={formatAmount(accountBalance)}
+          sub="Capital + interest added at month ends, not yet paid out"
         />
         <Stat
           label={`Capital balance (${cur})`}
@@ -61,7 +66,7 @@ export default async function AccountPage() {
       </Card>
 
       <Card title="Transactions" className="mt-8">
-        <p className="mb-3 text-xs text-slate-500">Like a bank statement: Balance = money invested − withdrawals + interest accrued − interest paid out.</p>
+        <p className="mb-3 text-xs text-slate-500">Like a bank statement: Balance = money invested − withdrawals + interest accrued − interest paid out. Interest is added at the end of each month.</p>
         <LedgerTable rows={ledger} accrued={accrued} clientView />
       </Card>
     </Shell>

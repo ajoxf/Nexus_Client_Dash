@@ -2,8 +2,9 @@
 //
 // Bank-statement style, the same as the Transactions table on the pages (owner's decision, 16 Dec 2026):
 // - Every entry with a value date in the period is listed, corrections included (staff statements show the full trail).
-// - "Interest accrued" is one credit line per month (worked out, not stored), dated the month end; the month the
-//   period ends in runs to the period's last day. Interest paid out is a debit.
+// - "Interest accrued" is one credit line per FINISHED month (worked out, not stored), added at the month end
+//   (owner's decision, 16 Dec 2026). A month not finished by the period's end has no line: its interest so far is
+//   given separately (`interestSoFar`) and is not in the balance. Interest paid out is a debit.
 // - Balance = deposits − withdrawals + interest accrued − interest paid out (= capital + interest not yet paid out).
 //   A correction undoes its original on the correction's own date.
 // - A month whose interest cannot be measured (no rate) makes that line and every later balance "—" (null).
@@ -24,12 +25,11 @@ export function effect(r: { entry_type: string; effective_type: string; amount: 
   return a.times(sign[r.entry_type] ?? 0);
 }
 
-/** A month's interest accrued as a statement line: dated the month end, or the last day counted if unfinished. */
-export function accruedLine(m: MonthInterest): { month: string; date: string; amount: Dec | null; partial: boolean } | null {
-  if (m.steps.length === 0) return null;
+/** A finished month's interest accrued as a statement line, dated the month end. null = no line. */
+export function accruedLine(m: MonthInterest): { month: string; date: string; amount: Dec | null } | null {
+  if (m.steps.length === 0 || m.partial) return null;
   const [y, mo] = m.month.split("-").map(Number);
-  const monthEnd = `${m.month}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}`;
-  return { month: m.month, date: m.partial ? m.steps[m.steps.length - 1].to : monthEnd, amount: m.due, partial: m.partial };
+  return { month: m.month, date: `${m.month}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}`, amount: m.due };
 }
 
 export type StatementLine = {
@@ -37,7 +37,6 @@ export type StatementLine = {
   type: StatementRow["entry_type"] | "interest_accrued";
   row: StatementRow | null; // null for interest accrued (worked out, not a stored entry)
   month: string | null; // YYYY-MM: the month an accrual or payout is for
-  partial: boolean; // interest accrued for a month not finished by the period's end
   debit: Dec | null; // set when the line lowers the balance
   credit: Dec | null; // set when it raises it
   unmeasured: boolean; // interest accrued that cannot be worked out: amount "—"
@@ -54,14 +53,15 @@ export type Statement = {
   interestPaid: Dec; // paid out in the period (value date), net of corrections
   closing: Dec | null;
   capitalClosing: Dec; // deposits − withdrawals at the end of the period
-  interestUnpaid: Dec | null; // closing − capital: interest accrued and not yet paid out
+  interestUnpaid: Dec | null; // closing − capital: interest added and not yet paid out
+  interestSoFar: { month: string; to: string; amount: Dec | null } | null; // the unfinished month: not yet added
   lines: StatementLine[]; // by date, oldest first
   ret: PeriodReturn;
 };
 
 /**
  * `rows` in any order; ties on the same value date keep their given order (pass them oldest-recorded first).
- * `accrued` = interestSchedule(ledger, rates, to, dayCount), so the last month runs to the period's end.
+ * `accrued` = interestSchedule(ledger, rates, to, dayCount): a month ending after `to` is unfinished (no line).
  * On a day with both, the interest accrued comes first (credited, then paid out), as on the pages.
  */
 export function buildStatement(rows: StatementRow[], from: string, to: string, accrued: MonthInterest[]): Statement {
@@ -99,7 +99,6 @@ export function buildStatement(rows: StatementRow[], from: string, to: string, a
       type: it.row ? it.row.entry_type : "interest_accrued",
       row: it.row,
       month: it.row ? it.row.interest_month?.slice(0, 7) ?? null : it.acc!.month,
-      partial: it.acc?.partial ?? false,
       debit: eff !== null && eff.isNegative() ? eff.abs() : null,
       credit: eff !== null && !eff.isNegative() ? eff : null,
       unmeasured: eff === null,
@@ -110,6 +109,10 @@ export function buildStatement(rows: StatementRow[], from: string, to: string, a
   return {
     from, to, opening, paidIn, withdrawn, interestAccrued, interestPaid,
     closing: bal, capitalClosing: capital, interestUnpaid: bal === null ? null : bal.minus(capital),
+    interestSoFar: (() => {
+      const m = accrued.find((x) => x.partial && x.steps.length > 0);
+      return m ? { month: m.month, to: m.steps[m.steps.length - 1].to, amount: m.due } : null;
+    })(),
     lines, ret: periodReturn(rows, from, to),
   };
 }
@@ -125,7 +128,7 @@ export function lineDetails(l: StatementLine, rows: StatementRow[]): string {
   if (l.type === "interest_accrued") {
     const month = formatMonth(`${l.month}-01`);
     if (l.unmeasured) return `Interest for ${month}: not calculated (no interest rate set)`;
-    return `Interest for ${month}${l.partial ? `, to ${formatDate(l.date)}` : ""}`;
+    return `Interest for ${month}`;
   }
   const r = l.row!;
   const parts: string[] = [];

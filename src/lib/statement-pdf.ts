@@ -1,7 +1,7 @@
 import "server-only";
 // Lays out a Statement as an A4 PDF in the portal's look (navy band, brass rule). Built-in Helvetica, no external files.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { formatDate } from "./dates";
+import { formatDate, formatMonth } from "./dates";
 import { formatAmount, formatPercent, type Dec } from "./money";
 import { lineDetails, statementLabel, type Statement, type StatementRow } from "./statement";
 
@@ -81,6 +81,9 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
   const summary2: [string, string][] = [
     ["Capital (deposits - withdrawals)", signed(s.capitalClosing)],
     ["Interest not yet paid out", signed(s.interestUnpaid)],
+    ...(s.interestSoFar
+      ? [[`Interest for ${formatMonth(`${s.interestSoFar.month}-01`)} so far*`, signed(s.interestSoFar.amount)] as [string, string]]
+      : []),
     [`Total return (${r.days} days)`, formatPercent(r.periodReturn)],
     ["Yearly return", formatPercent(r.annualised, "a year")],
   ];
@@ -149,7 +152,8 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
   y -= 14;
   for (const note of [
     "Balance = deposits - withdrawals + interest accrued - interest paid out (capital plus interest not yet paid out).",
-    "Interest accrued is worked out daily and shown as one line per month; the last month runs to the end of the period.",
+    "Interest is worked out daily and added to the balance at the end of each month (one line per month).",
+    ...(s.interestSoFar ? [`* Interest for ${formatMonth(`${s.interestSoFar.month}-01`)} to ${formatDate(s.interestSoFar.to)}: added at the end of the month, so not yet in the balance.`] : []),
     "Entries are never edited or deleted: a mistake is cancelled by a correction, and both appear here.",
     "Total return = interest paid for the months in the period as a % of the money invested, each deposit counted from",
     "the day it arrived (balance × days). Yearly return = the same as a rate per year. Not compounded.",

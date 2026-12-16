@@ -181,12 +181,18 @@ describe("statement for a period (bank statement, as the Transactions table)", (
     expect(lineDetails(s.lines[2], rows)).toBe("Interest for Oct 2026");
   });
 
-  test("a period ending mid-month: that month's interest runs to the period's last day", () => {
+  test("a period ending mid-month: that month's interest is not added yet (no line), it is given as 'so far'", () => {
     const rows = [st("capital_in", "31000.00", "2026-12-01")];
     const s = buildStatement(rows, "2026-12-01", "2026-12-10", interestSchedule(rows, rate, "2026-12-10", "month"));
-    // 31,000 × 1% × 10 ÷ 31 = 100.00
-    expect(s.lines.map((l) => [l.date, f(l.credit), f(l.balanceAfter)])).toEqual([["2026-12-01", "31000.00", "31000.00"], ["2026-12-10", "100.00", "31100.00"]]);
-    expect(lineDetails(s.lines[1], rows)).toBe("Interest for Dec 2026, to 10 Dec 2026");
+    expect(s.lines.map((l) => [l.date, l.type, f(l.balanceAfter)])).toEqual([["2026-12-01", "capital_in", "31000.00"]]);
+    expect(f(s.closing)).toBe("31000.00");
+    expect(f(s.interestAccrued)).toBe("0.00");
+    // 31,000 × 1% × 10 ÷ 31 = 100.00 so far, added on 31 Dec
+    expect([s.interestSoFar!.month, s.interestSoFar!.to, f(s.interestSoFar!.amount)]).toEqual(["2026-12", "2026-12-10", "100.00"]);
+    // Control: a period ending on the month's last day adds it
+    const full = buildStatement(rows, "2026-12-01", "2026-12-31", interestSchedule(rows, rate, "2026-12-31", "month"));
+    expect(full.lines.map((l) => [l.date, f(l.credit), f(l.balanceAfter)])).toEqual([["2026-12-01", "31000.00", "31000.00"], ["2026-12-31", "310.00", "31310.00"]]);
+    expect(full.interestSoFar).toBeNull();
   });
 
   test("a correction is listed and undoes its original on its own date", () => {

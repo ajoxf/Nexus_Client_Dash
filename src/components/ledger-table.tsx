@@ -28,23 +28,31 @@ export type StatementRow = Omit<LedgerViewRow, "amount" | "entry_type"> & {
   entry_type: LedgerViewRow["entry_type"] | "interest_accrued";
   amount: string | null;
   synthetic?: boolean;
-  partial?: boolean;
 };
 
-/** One "Interest accrued" line per month with a balance, dated the month end (the current month: today). */
+/**
+ * One "Interest accrued" line per FINISHED month with a balance, dated the month end: interest is added at the end of
+ * each month (owner's decision, 16 Dec 2026). The month in progress has no line; see `interestSoFar`.
+ */
 export function accruedLines(accrued: MonthInterest[], clientId: string, currency: string): StatementRow[] {
   return accrued
-    .filter((m) => m.steps.length > 0)
+    .filter((m) => m.steps.length > 0 && !m.partial)
     .map((m) => {
-      const day = m.partial ? m.steps[m.steps.length - 1].to : monthEndOf(m.month);
+      const day = monthEndOf(m.month);
       return {
         id: `accrued-${m.month}`, client_id: clientId, entry_type: "interest_accrued", effective_type: "interest_accrued",
         amount: m.due ? m.due.toFixed(2) : null, currency, value_date: day, interest_month: `${m.month}-01`,
         description: null, reverses_id: null, reversed_by_id: null,
         created_at: `${day}T00:00:00Z`, // before any entry recorded that day: interest is credited, then paid out
-        synthetic: true, partial: m.partial,
+        synthetic: true,
       };
     });
+}
+
+/** The month in progress: interest earned so far, added to the balance at the month end. null = none. */
+export function interestSoFar(accrued: MonthInterest[]): { month: string; to: string; amount: Dec | null } | null {
+  const m = accrued.find((x) => x.partial && x.steps.length > 0);
+  return m ? { month: m.month, to: m.steps[m.steps.length - 1].to, amount: m.due } : null;
 }
 const monthEndOf = (month: string) => {
   const [y, mo] = month.split("-").map(Number);
@@ -72,6 +80,7 @@ export function LedgerTable({ rows: entries, accrued, action, clientView = false
   // Newest first, like the ledger: by value date, then the time recorded.
   const all = [...shown, ...lines].sort((x, y) => (y.value_date + y.created_at).localeCompare(x.value_date + x.created_at));
   const rows = all;
+  const soFar = accrued ? interestSoFar(accrued) : null;
   if (rows.length === 0) return <p className="text-sm text-slate-500">No entries yet.</p>;
   const byId = new Map(rows.map((r) => [r.id, r]));
   // Currency goes in the heading when every row shares it; otherwise each amount carries its own code.
@@ -82,10 +91,9 @@ export function LedgerTable({ rows: entries, accrued, action, clientView = false
   // One line of plain text per entry, parts separated by " · ".
   const details = (r: StatementRow) => {
     if (r.entry_type === "interest_accrued") {
-      const partial = r.partial;
       return r.amount === null
         ? `Interest for ${formatMonth(r.interest_month)}: not calculated (no interest rate set)`
-        : `Interest for ${formatMonth(r.interest_month)}${partial ? `, to ${formatDate(r.value_date)} (updated daily)` : ""}`;
+        : `Interest for ${formatMonth(r.interest_month)}`;
     }
     const original = r.reverses_id ? byId.get(r.reverses_id) : undefined;
     const parts: string[] = [];
@@ -160,6 +168,12 @@ export function LedgerTable({ rows: entries, accrued, action, clientView = false
         </tbody>
       </table>
     </div>
+    {soFar && (
+      <p className="mt-3 text-xs text-slate-500">
+        Interest for {formatMonth(`${soFar.month}-01`)} so far: <span className="num">{money(soFar.amount)}</span> (to {formatDate(soFar.to)}).
+        It is added to the balance at the end of the month.
+      </p>
+    )}
     </>
   );
 }

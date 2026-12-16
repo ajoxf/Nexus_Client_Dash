@@ -40,9 +40,10 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   worked out" breakdown: each run of days at one balance, the change that started it, and the interest accrued
   on it (balance × rate × days). An unpaid or unfinished month shows "—", not 0%. Simple, not compounded.
 - **Transactions are a bank statement** (owner's decision, 16 Dec 2026), client and staff: Debit / Credit / Balance.
-  Deposit = credit, withdrawal = debit, "Interest accrued" = a credit line per month (worked out, not stored; dated
-  the month end, the current month to today), interest paid out = debit. Balance = capital + interest not yet paid
-  out ("Account balance"); the capital balance is shown separately. A month whose interest cannot be measured makes
+  Deposit = credit, withdrawal = debit, "Interest accrued" = a credit line per FINISHED month, added at the month end
+  (worked out, not stored); the month in progress has no line, only a note "Interest for <month> so far" under the
+  table. Interest paid out = debit. Balance = capital + interest added at month ends − paid out ("Account balance",
+  equal to the last Transactions balance); the capital balance is shown separately. A month whose interest cannot be measured makes
   later balances "—".
 - **Edits:** staff see the full trail: the cancelled entry (struck through), the correction that cancels it (signed
   amount), and the new entry. Clients see only entries that count, with no trace of edits: an
@@ -53,7 +54,7 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   unmeasured part is "—", never a partial sum.
 - **Statements:** only staff can download, as PDF (`/statement/pdf`, `src/lib/statement-pdf.ts`) or CSV, for a chosen
   date range (`src/lib/statement.ts`). Same bank-statement layout as Transactions (Debit / Credit / Balance, interest
-  accrued per month, the last month to the period's end; full edit trail). Summary: opening, deposits, withdrawals,
+  accrued per finished month, the unfinished month given as "so far" outside the balance; full edit trail). Summary: opening, deposits, withdrawals,
   interest accrued, interest paid out, closing, and capital + interest not yet paid out at the end.
   File names carry an opaque id, never a name. Clients view their page only.
 - **Currency:** USD only for now. **Timezone:** admin-configurable in Settings (stored in `app_settings`);

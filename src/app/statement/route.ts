@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireStaff } from "@/lib/viewer";
 import { getTimezone } from "@/lib/settings";
-import { formatDate, formatDateTime, todayIn, tzLabel } from "@/lib/dates";
+import { formatDate, formatDateTime, formatMonth, todayIn, tzLabel } from "@/lib/dates";
 import { lineDetails, statementLabel } from "@/lib/statement";
 import type { Dec } from "@/lib/money";
 import { statementParams } from "./params";
@@ -36,9 +36,12 @@ export async function GET(request: NextRequest) {
     csvRow(["Closing balance", money(st.closing)]),
     csvRow(["of which capital", st.capitalClosing.toFixed(2)]),
     csvRow(["of which interest not yet paid out", money(st.interestUnpaid)]),
+    ...(st.interestSoFar
+      ? [csvRow([`Interest for ${formatMonth(`${st.interestSoFar.month}-01`)} so far (to ${formatDate(st.interestSoFar.to)}), added at the month end`, money(st.interestSoFar.amount)])]
+      : []),
     csvRow(["Total return (%)", pct(st.ret.periodReturn)]),
     csvRow(["Yearly return (%)", pct(st.ret.annualised)]),
-    csvRow(["Balance = deposits - withdrawals + interest accrued - interest paid out"]),
+    csvRow(["Balance = deposits - withdrawals + interest accrued - interest paid out. Interest is added at the end of each month."]),
     "",
     csvRow(["Date", "Type", "Details", "Debit", "Credit", "Balance", "Currency", "Entry reference", `Recorded (${tzLabel(tz)})`]),
     ...st.lines.map((l) => {
