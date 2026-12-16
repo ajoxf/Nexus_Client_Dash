@@ -75,7 +75,7 @@ export default async function AdminHome() {
               <thead>
                 <tr className="border-b border-slate-200 text-left label text-slate-500">
                   <th className="px-4 py-2 sm:pl-0">Client</th>
-                  <MoneyTh currency="USD">Capital balance</MoneyTh>
+                  <MoneyTh currency="USD">Balance</MoneyTh>
                   <th className="px-2 py-2 text-right">Rate</th>
                   <MoneyTh currency="USD">Due {formatMonth(lastMonth)}</MoneyTh>
                   <MoneyTh currency="USD">Paid</MoneyTh>

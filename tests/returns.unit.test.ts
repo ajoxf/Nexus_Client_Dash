@@ -89,11 +89,14 @@ describe("return to date (first deposit to the end of the last finished month)",
     expect(pct(r.result!.annualised)).toBe("11.97"); // 2% × 365 ÷ 61
   });
 
-  test("an unpaid finished month counts as nothing paid (payout-based)", () => {
+  test("an unpaid finished month is left out until paid; an unpaid month BETWEEN paid ones counts as nothing paid", () => {
     const rows = [e("capital_in", "100000.00", "2026-10-01"), payout("1000.00", "2026-10", "2026-11-01")];
     const r = returnToDate(rows, "2026-12-15")!;
-    expect(r.result!.interestPaid.toFixed(2)).toBe("1000.00");
-    expect(pct(r.result!.annualised)).toBe("5.98"); // 1% × 365 ÷ 61
+    expect(r.through).toBe("2026-10-31");
+    expect(pct(r.result!.annualised)).toBe("11.77"); // 1% × 365 ÷ 31
+    // October unpaid, November paid: both months count, so the gap lowers the return.
+    const gap = [e("capital_in", "100000.00", "2026-10-01"), payout("1000.00", "2026-11", "2026-12-01")];
+    expect(pct(returnToDate(gap, "2026-12-15")!.result!.annualised)).toBe("5.98"); // 1% × 365 ÷ 61
   });
 
   test("on the last day of a month, that month counts as finished", () => {
@@ -182,5 +185,55 @@ describe("statement for a period", () => {
     expect(s.lines).toEqual([]);
     expect(s.opening.toFixed(2)).toBe("100.00");
     expect(s.closing.toFixed(2)).toBe("100.00");
+  });
+});
+
+describe("breakdown: balance × days (each deposit from its own date)", () => {
+  test("10,000 from 16 Dec and 200,000 from 24 Dec → 10,000 × 8 days and 210,000 × 8 days", async () => {
+    const { balanceSteps, monthlyReturns } = await import("@/lib/returns");
+    const rows = [e("capital_in", "10000.00", "2026-12-16"), e("capital_in", "200000.00", "2026-12-24")];
+    const steps = balanceSteps(rows, "2026-12-01", "2026-12-31");
+    expect(steps.map((s) => [s.from, s.to, s.days, s.balance.toFixed(2), s.balanceDays.toFixed(2)])).toEqual([
+      ["2026-12-16", "2026-12-23", 8, "10000.00", "80000.00"],
+      ["2026-12-24", "2026-12-31", 8, "210000.00", "1680000.00"],
+    ]);
+    // Interest at 12% a year on those days: (80,000 + 1,680,000) × 0.12 ÷ 365 = 578.63 → yearly return 12.00%.
+    const paid = [...rows, { ...e("interest_payout", "578.63", "2027-01-05"), interest_month: "2026-12-01" }];
+    const dec = monthlyReturns(paid, "2027-01-10").find((m) => m.month === "2026-12")!;
+    expect(dec.balanceDays.toFixed(2)).toBe("1760000.00");
+    expect(dec.closingBalance.toFixed(2)).toBe("210000.00");
+    expect(dec.annualised!.times(100).toFixed(2)).toBe("12.00");
+  });
+});
+
+describe("breakdown with a withdrawal", () => {
+  test("a withdrawal lowers the balance from its own date; interest due and return both follow it", async () => {
+    const { balanceSteps } = await import("@/lib/returns");
+    const { interestForMonth } = await import("@/lib/interest");
+    const rows = [e("capital_in", "10000.00", "2026-12-16"), e("capital_in", "200000.00", "2026-12-24"), e("capital_out", "50000.00", "2026-12-28")];
+    const steps = balanceSteps(rows, "2026-12-01", "2026-12-31");
+    expect(steps.map((s) => [s.from, s.to, s.days, s.balance.toFixed(2), s.change.toFixed(2)])).toEqual([
+      ["2026-12-16", "2026-12-23", 8, "10000.00", "10000.00"],
+      ["2026-12-24", "2026-12-27", 4, "210000.00", "200000.00"],
+      ["2026-12-28", "2026-12-31", 4, "160000.00", "-50000.00"],
+    ]);
+    const due = interestForMonth(rows, [{ monthly_rate: null, annual_rate: "0.12", effective_from: "2026-01-01" }], "2026-12", "2027-01-10", "actual_365");
+    expect(due.steps.map((s) => s.change.toFixed(2))).toEqual(["10000.00", "200000.00", "-50000.00"]);
+    // (10,000 × 8 + 210,000 × 4 + 160,000 × 4) × 0.12 ÷ 365 = 1,560,000 × 0.12 ÷ 365 = 512.88
+    expect(due.due!.toFixed(2)).toBe("512.88");
+    // Control: without the withdrawal the same month is 578.63.
+    expect(interestForMonth(rows.slice(0, 2), [{ monthly_rate: null, annual_rate: "0.12", effective_from: "2026-01-01" }], "2026-12", "2027-01-10", "actual_365").due!.toFixed(2)).toBe("578.63");
+  });
+});
+
+describe("return to date stops at the last paid month", () => {
+  test("a finished but unpaid month does not lower the return; once paid it is included", async () => {
+    const { returnToDate } = await import("@/lib/returns");
+    const base = [e("capital_in", "100000.00", "2026-10-01"), payout("1000.00", "2026-10", "2026-11-03")];
+    const before = returnToDate(base, "2026-12-03")!; // November finished, not paid yet
+    expect(before.through).toBe("2026-10-31");
+    const after = returnToDate([...base, payout("1000.00", "2026-11", "2026-12-04")], "2026-12-04")!;
+    expect(after.through).toBe("2026-11-30");
+    expect(after.result!.interestPaid.toFixed(2)).toBe("2000.00");
   });
 });

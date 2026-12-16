@@ -182,3 +182,15 @@ describe("actual days ÷ 365 (default day count)", () => {
     expect(r.due).toBeNull();
   });
 });
+
+describe("interest breakdown", () => {
+  test("one line per run of days at the same balance; lines add up to the amount due", () => {
+    const rows = [e("capital_in", "10000.00", "2026-12-16"), e("capital_in", "200000.00", "2026-12-24")];
+    const r = interestForMonth(rows, [{ monthly_rate: null, annual_rate: "0.12", effective_from: "2026-01-01" }], "2026-12", "2027-01-10", "actual_365");
+    expect(r.steps.map((x) => [x.from, x.to, x.days, x.balance.toFixed(2), x.interest!.toFixed(2)])).toEqual([
+      ["2026-12-16", "2026-12-23", 8, "10000.00", "26.30"],
+      ["2026-12-24", "2026-12-31", 8, "210000.00", "552.33"],
+    ]);
+    expect(r.due!.toFixed(2)).toBe("578.63");
+  });
+});

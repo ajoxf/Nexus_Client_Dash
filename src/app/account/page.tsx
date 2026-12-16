@@ -29,23 +29,23 @@ export default async function AccountPage() {
         <Stat
           emphasis
           className="sm:col-span-2 lg:col-span-1"
-          label={`Capital balance (${cur})`}
+          label={`Your balance (${cur})`}
           value={formatAmount(balance?.balance)}
-          sub={balance?.last_entry_date ? `Latest movement ${formatDate(balance.last_entry_date)}` : "No movements yet"}
+          sub={balance?.last_entry_date ? `Last updated ${formatDate(balance.last_entry_date)}` : "Nothing yet"}
         />
-        <Stat label={`Total paid in (${cur})`} value={formatAmount(balance?.capital_in_total)} />
+        <Stat label={`Total invested (${cur})`} value={formatAmount(balance?.capital_in_total)} />
         <Stat label={`Total withdrawn (${cur})`} value={formatAmount(balance?.capital_out_total)} />
-        <Stat label={`Interest paid to you (${cur})`} value={formatAmount(balance?.interest_paid_total)} sub="Total to date" />
+        <Stat label={`Interest received (${cur})`} value={formatAmount(balance?.interest_paid_total)} sub="Total so far" />
       </StatGrid>
 
       <ReturnPanel r={toDate} currency={cur} own />
 
-      <Card title="Return by month" className="mt-8">
+      <Card title="Returns by month" className="mt-8">
         <ReturnsTable months={months} currency={cur} today={today} />
       </Card>
 
       <Card title="Transactions" className="mt-8">
-        <p className="mb-3 text-xs text-slate-500">Capital balance = capital paid in − withdrawals. Interest payouts do not change it.</p>
+        <p className="mb-3 text-xs text-slate-500">Your balance = money invested − withdrawals. Interest you receive is paid out to you and does not change it.</p>
         <LedgerTable rows={ledger} />
       </Card>
     </Shell>

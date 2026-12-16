@@ -29,8 +29,10 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   `delete_client` only when the client has no entries at all; otherwise `close_client` (capital balance must be 0):
   login removed, hidden from the client list, no payable alerts, no new entries or rate changes, history kept.
 - **Return (what clients see), based on interest actually PAID** (`src/lib/returns.ts`): per month = interest paid
-  for that month ÷ average daily capital in the month (× 365 ÷ days for p.a.); return to date = payouts ÷ average
-  daily capital from the first deposit to the end of the last finished month, × 365 ÷ days. An unpaid or unfinished
+  for that month ÷ balance × days ÷ days ("money invested"; the word "average" is not shown to users) in the month (× 365 ÷ days for p.a.); return to date = payouts ÷ average
+  daily capital from the first deposit to the end of the last PAID month (last finished month if none paid), × 365 ÷ days.
+  Every return and interest figure has a "How it's worked out" breakdown: balance × days for each run of days
+  (deposits and withdrawals each count from their own value date). An unpaid or unfinished
   month shows "—", not 0%. Simple, not compounded.
 - **Fund dashboard** (`/admin/dashboard`, admin only, admin's landing page): AUM, flows, interest due/paid/payable,
   weighted rate, alerts for interest payable on finished months. Logic in `src/lib/portfolio.ts`. A total with any

@@ -11,9 +11,9 @@ export function EntryFields({ today, initial }: {
         <label htmlFor="entry_type" className={labelCls}>Type</label>
         <select id="entry_type" name="entry_type" required className={inputCls} defaultValue={initial?.entry_type ?? ""}>
           <option value="" disabled>Choose…</option>
-          <option value="capital_in">Capital paid in</option>
-          <option value="capital_out">Withdrawal of capital</option>
-          <option value="interest_payout">Interest payout</option>
+          <option value="capital_in">Deposit</option>
+          <option value="capital_out">Withdrawal</option>
+          <option value="interest_payout">Interest paid</option>
         </select>
       </div>
       <div>

@@ -79,9 +79,9 @@ export default async function ClientDetail({ params, searchParams }: {
       </p>}
 
       <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
-        <Stat emphasis label={`Capital balance (${cur})`} value={formatAmount(balance?.balance)}
-          sub={balance?.last_entry_date ? `Latest movement ${formatDate(balance.last_entry_date)}` : "No movements yet"} />
-        <Stat label={`Total paid in (${cur})`} value={formatAmount(balance?.capital_in_total)} />
+        <Stat emphasis label={`Balance (${cur})`} value={formatAmount(balance?.balance)}
+          sub={balance?.last_entry_date ? `Last updated ${formatDate(balance.last_entry_date)}` : "Nothing yet"} />
+        <Stat label={`Total invested (${cur})`} value={formatAmount(balance?.capital_in_total)} />
         <Stat label={`Total withdrawn (${cur})`} value={formatAmount(balance?.capital_out_total)} />
         <Stat label={`Interest paid (${cur})`} value={formatAmount(balance?.interest_paid_total)} sub="Total to date" />
       </StatGrid>
@@ -157,8 +157,8 @@ export default async function ClientDetail({ params, searchParams }: {
 
       <ReturnPanel r={toDate} currency={cur} own={false} />
 
-      <Card title="Return by month (as the client sees it)" className="mt-8">
-        <ReturnsTable months={months} currency={cur} today={today} />
+      <Card title="Returns by month (as the client sees them)" className="mt-8">
+        <ReturnsTable months={months} currency={cur} today={today} own={false} />
       </Card>
 
       <Card title="Interest due at the rate (staff only)" className="mt-8">
@@ -237,7 +237,7 @@ export default async function ClientDetail({ params, searchParams }: {
               explain={<>This client has no entries, so it can be deleted for good, with its rates and login. This cannot be undone.</>} />
           ) : !balanceZero ? (
             <p className="text-sm text-slate-600">
-              To close this account, first record the final withdrawal so the capital balance is zero
+              To close this account, first record the final withdrawal so the balance is zero
               (now {cur} {formatAmount(balance?.balance)}). Download the final statement above before closing.
             </p>
           ) : (

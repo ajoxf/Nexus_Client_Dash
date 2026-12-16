@@ -125,7 +125,7 @@ export default async function Dashboard() {
               <p className="mt-2 text-xs text-slate-500">The current month shows today&apos;s figure.</p>
             </Card>
             <Card title="Capital flows by month">
-              <MonthChart kind="columns" label="Capital paid in and withdrawn each month" months={months}
+              <MonthChart kind="columns" label="Deposits and withdrawals each month" months={months}
                 series={[
                   { name: "Capital in", color: SERIES_1, values: f.months.map((m) => num(m.capitalIn)), display: f.months.map((m) => formatAmount(m.capitalIn)) },
                   { name: "Withdrawals", color: SERIES_2, values: f.months.map((m) => num(m.capitalOut.negated())), display: f.months.map((m) => formatAmount(m.capitalOut)) },

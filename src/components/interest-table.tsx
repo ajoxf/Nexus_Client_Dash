@@ -1,6 +1,9 @@
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/money";
 import { MoneyTh } from "./ui";
+import { InterestBreakdown } from "./breakdown";
+import { Fragment } from "react";
+import { daysInMonth } from "@/lib/dates";
 import type { DayCount, MonthInterest } from "@/lib/interest";
 
 /** Month-by-month interest due / paid / outstanding. Shown to staff and to the client (own only). */
@@ -21,7 +24,8 @@ export function InterestTable({ schedule, currency, today, dayCount }: { schedul
           </thead>
           <tbody>
             {schedule.map((m) => (
-              <tr key={m.month} className="border-b border-slate-100 last:border-0">
+              <Fragment key={m.month}>
+              <tr>
                 <td className="whitespace-nowrap py-2 pr-2">{formatMonth(m.month)}</td>
                 <td className="hidden px-2 py-2 text-slate-500 sm:table-cell">
                   {m.partial ? `Month to date (${m.daysCounted} days, to ${formatDate(today)})` : m.note ?? ""}
@@ -32,14 +36,25 @@ export function InterestTable({ schedule, currency, today, dayCount }: { schedul
                   {m.partial ? <span className="text-slate-400">Not due yet</span> : formatAmount(m.outstanding)}
                 </td>
               </tr>
+              <tr className="border-b border-slate-100 last:border-0">
+                <td colSpan={5} className="pb-3">
+                  <details>
+                    <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-800">How it&rsquo;s worked out</summary>
+                    <div className="mt-2">
+                      <InterestBreakdown steps={m.steps} dayCount={dayCount} daysInMonth={daysInMonth(...(m.month.split("-").map(Number) as [number, number]))} />
+                    </div>
+                  </details>
+                </td>
+              </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
       <p className="mt-3 text-xs text-slate-500">
         {dayCount === "actual_365"
-          ? "Interest due = for each day, capital balance × annual rate ÷ 365, added up for the month and rounded to the cent. A 31-day month earns a little more than a 30-day month."
-          : "Interest due = for each day, capital balance × monthly rate ÷ days in the month, added up and rounded to the cent. A full month at a steady balance gives exactly the monthly rate."}
+          ? "Interest due = balance × annual rate ÷ 365 × days, for each run of days at the same balance (a deposit counts from its own date), added up for the month and rounded to the cent. A 31-day month earns a little more than a 30-day month."
+          : "Interest due = balance × monthly rate ÷ days in the month × days, for each run of days at the same balance (a deposit counts from its own date), added up and rounded to the cent. A full month at a steady balance gives exactly the monthly rate."}
         {" "}No interest accrues on a zero or negative balance.
       </p>
     </>

@@ -22,7 +22,7 @@ export function LedgerTable({ rows, action }: { rows: LedgerViewRow[]; action?: 
     const parts: string[] = [];
     if (r.entry_type === "interest_payout") parts.push(`For ${formatMonth(r.interest_month)}`);
     if (r.entry_type === "reversal") {
-      parts.push(`Cancels the ${ENTRY_LABEL[r.effective_type]?.toLowerCase()} of ${formatDate(original?.value_date)}`);
+      parts.push(`Cancels the ${ENTRY_LABEL[r.effective_type]?.toLowerCase()} on ${formatDate(original?.value_date)}`);
     }
     if (r.reversed_by_id) parts.push("Cancelled by a correction");
     if (r.description) parts.push(r.description);

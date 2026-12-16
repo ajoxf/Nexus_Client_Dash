@@ -30,16 +30,16 @@ export async function GET(request: NextRequest) {
     csvRow(["Period", `${formatDate(from)} to ${formatDate(q.to)}`]),
     csvRow(["Issued", formatDateTime(new Date(), tz)]),
     csvRow(["Currency", balance.currency]),
-    csvRow(["Opening capital balance", st.opening.toFixed(2)]),
-    csvRow(["Capital paid in", st.paidIn.toFixed(2)]),
+    csvRow(["Opening balance", st.opening.toFixed(2)]),
+    csvRow(["Deposits", st.paidIn.toFixed(2)]),
     csvRow(["Withdrawals", st.withdrawn.toFixed(2)]),
-    csvRow(["Closing capital balance", st.closing.toFixed(2)]),
+    csvRow(["Closing balance", st.closing.toFixed(2)]),
     csvRow(["Interest paid in the period", st.interestPaid.toFixed(2)]),
     csvRow(["Interest paid for the months in the period", st.ret.interestPaid.toFixed(2)]),
-    csvRow(["Return for the period (%)", st.ret.periodReturn ? st.ret.periodReturn.times(100).toFixed(2) : "—"]),
-    csvRow(["Return per annum (%)", st.ret.annualised ? st.ret.annualised.times(100).toFixed(2) : "—"]),
+    csvRow(["Total return (%)", st.ret.periodReturn ? st.ret.periodReturn.times(100).toFixed(2) : "—"]),
+    csvRow(["Yearly return (%)", st.ret.annualised ? st.ret.annualised.times(100).toFixed(2) : "—"]),
     "",
-    csvRow(["Value date", "Type", "Amount", "Currency", "Interest for month", "Capital balance after", "Status", "Details", "Entry reference", `Recorded (${tzLabel(tz)})`]),
+    csvRow(["Value date", "Type", "Amount", "Currency", "Interest for month", "Balance after", "Status", "Details", "Entry reference", `Recorded (${tzLabel(tz)})`]),
     ...st.lines.map(({ row: r, balanceAfter }) => {
       const full = ledger.find((x) => x.id === r.id)!;
       return csvRow([

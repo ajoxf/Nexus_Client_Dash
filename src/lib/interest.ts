@@ -60,7 +60,12 @@ export type MonthInterest = {
   partial: boolean; // true for the month containing the as-of date
   daysCounted: number;
   note: string | null;
+  steps: InterestStep[]; // the breakdown: balance × rate × days
 };
+
+/** A run of days at the same balance and rate. rate = the annual rate (actual_365) or monthly rate (month); null = none set. */
+export type InterestStep = { from: string; to: string; days: number; balance: Dec; rate: Dec | null; interest: Dec | null; change: Dec };
+// change = deposits − withdrawals on the step's first day (0 = brought forward, or only the rate changed).
 
 /** Entries that count: not reversed, and not reversals themselves. */
 export function liveEntries(rows: LedgerRow[]): LedgerRow[] {
@@ -103,13 +108,27 @@ export function interestForMonth(rows: LedgerRow[], rates: RateRow[], month: str
   let sum = new D(0);
   let days = 0;
   let missingRate = false;
+  const steps: InterestStep[] = [];
+  let prevBal = balanceAt(live, `${month}-00`); // end of the previous month ("-00" sorts before "-01")
   for (let d = 1; d <= dim; d++) {
     const day = `${month}-${String(d).padStart(2, "0")}`;
     if (day > lastDay) break;
     days++;
     const bal = balanceAt(live, day);
+    const change = bal.minus(prevBal);
+    prevBal = bal;
     if (bal.lte(0)) continue; // no interest on a zero or negative balance
     const factor = dailyFactor(rates, day, dim, dayCount);
+    const rr = rateRowOn(rates, day);
+    const rate = rr ? (dayCount === "actual_365" ? annualRateOf(rr) : monthlyRateOf(rr)) : null;
+    const add = factor ? bal.times(factor) : null;
+    const last = steps[steps.length - 1];
+    const sameRate = last && (last.rate === null ? rate === null : rate !== null && last.rate.eq(rate));
+    if (last && sameRate && last.balance.eq(bal) && Number(last.to.slice(8)) === d - 1) {
+      last.to = day;
+      last.days++;
+      last.interest = last.interest && add ? last.interest.plus(add) : null;
+    } else steps.push({ from: day, to: day, days: 1, balance: bal, rate, interest: add, change });
     if (!factor) {
       missingRate = true;
       continue;
@@ -130,6 +149,7 @@ export function interestForMonth(rows: LedgerRow[], rates: RateRow[], month: str
     partial,
     daysCounted: days,
     note: missingRate ? "No interest rate set for some days with a balance" : null,
+    steps,
   };
 }
 
