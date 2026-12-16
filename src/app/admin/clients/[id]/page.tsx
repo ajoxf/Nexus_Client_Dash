@@ -12,7 +12,7 @@ import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { getLogins } from "@/lib/logins";
 import { interestSchedule, returnToDate } from "@/lib/interest";
 import { ReturnPanel } from "@/components/return-panel";
-import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
+import { formatDate, todayIn } from "@/lib/dates";
 import { RATE_SUFFIX, formatAmount, formatRate } from "@/lib/money";
 import { addEntry, inviteClientLogin, reverseEntry, setClientActive, setRate } from "../../actions";
 import { roleLabel, staffNav } from "../../nav";
@@ -41,7 +41,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
         eyebrow="Client account"
         title={client.display_name}
         badge={!client.is_active ? <Badge tone="muted">Disabled</Badge> : undefined}
-        asOf={formatDateTime(new Date(), tz)}
+        asOf={formatDate(todayIn(tz))}
         actions={<>
           <a href={`/statement?client=${id}`} className={secondaryButtonCls}>Download statement (CSV)</a>
           {isAdmin && (

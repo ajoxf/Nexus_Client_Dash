@@ -6,7 +6,7 @@ import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { listAllLedger, listAllRates, listClients } from "@/lib/data";
 import { fundSummary } from "@/lib/portfolio";
-import { formatDate, formatDateTime, formatMonth, todayIn } from "@/lib/dates";
+import { formatDate, formatMonth, todayIn } from "@/lib/dates";
 import { D, RATE_SUFFIX, formatAmount, formatPercent, sharedCurrency, type Dec } from "@/lib/money";
 import { roleLabel, staffNav } from "../nav";
 
@@ -52,7 +52,7 @@ export default async function Dashboard() {
 
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
-      <PageHeader eyebrow="Fund overview" title="Dashboard" asOf={`${formatDateTime(new Date(), tz)} · ${cur}`} />
+      <PageHeader eyebrow="Fund overview" title="Dashboard" asOf={`${formatDate(today)} · ${cur}`} />
 
       {!currency && clients.length > 0 && (
         <p className="mb-6 border border-red-700/30 bg-red-50 px-4 py-3 text-sm text-red-700">

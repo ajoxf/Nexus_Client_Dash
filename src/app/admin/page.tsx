@@ -5,7 +5,7 @@ import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { listAllLedger, listAllRates, listBalances, listClients, rateOn } from "@/lib/data";
 import { interestSchedule } from "@/lib/interest";
-import { formatDate, formatDateTime, formatMonth, todayIn } from "@/lib/dates";
+import { formatDate, formatMonth, todayIn } from "@/lib/dates";
 import { D, formatAmount, formatRate } from "@/lib/money";
 import { roleLabel, staffNav } from "./nav";
 
@@ -41,7 +41,7 @@ export default async function AdminHome() {
       <PageHeader
         eyebrow="Overview"
         title="Clients"
-        asOf={formatDateTime(new Date(), tz)}
+        asOf={formatDate(todayIn(tz))}
         actions={viewer.role === "admin" ? <Link href="/admin/new" className={buttonCls}>Add client</Link> : undefined}
       />
 

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { getTimezone } from "@/lib/settings";
-import { tzLabel, tzOffset } from "@/lib/dates";
+import Link from "next/link";
 import { Brand } from "@/components/ui";
+import { DISCLAIMER_SHORT, DISCLAIMER_STATUS } from "@/content/disclaimer";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
@@ -13,8 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const tz = await getTimezone();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`h-full antialiased ${inter.variable}`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
@@ -23,9 +22,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6 text-xs text-slate-500 sm:grid-cols-[auto_1fr] sm:gap-10 sm:px-6">
             <Brand size="sm" />
             <div className="space-y-1.5">
-              {/* COMPLIANCE PLACEHOLDER: replace with wording confirmed by your compliance adviser. */}
-              <p className="font-medium text-amber-700">[Disclaimer placeholder: wording to be confirmed by a compliance adviser before go-live.]</p>
-              <p>Times are shown in {tzLabel(tz)} ({tz.replace("_", " ")}, {tzOffset(tz)}). Amounts in US dollars (USD).</p>
+              {DISCLAIMER_STATUS === "draft" && (
+                <p className="font-medium text-amber-700">DRAFT disclaimer, to be approved by a compliance adviser before go-live.</p>
+              )}
+              <p className="max-w-3xl leading-relaxed">
+                {DISCLAIMER_SHORT}{" "}
+                <Link href="/disclaimer" className="font-medium text-indigo-800 underline underline-offset-2">Full disclaimer</Link>
+              </p>
             </div>
           </div>
         </footer>

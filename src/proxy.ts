@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // Paths reachable without signing in.
-const PUBLIC = ["/login", "/forgot-password", "/auth/confirm"];
+const PUBLIC = ["/login", "/forgot-password", "/auth/confirm", "/disclaimer"];
 // Paths reachable after password but before the authenticator code.
 const PARTIAL = ["/mfa", "/set-password", "/logout"];
 

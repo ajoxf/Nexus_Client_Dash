@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/viewer";
 import { getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getLogins } from "@/lib/logins";
-import { formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
 import { roleLabel, staffNav } from "../nav";
 
 const ACTION: Record<string, string> = {
@@ -26,7 +26,7 @@ export default async function AuditPage() {
   const who = new Map(logins.map((l) => [l.userId, l.email]));
   return (
     <Shell nav={staffNav(viewer)} roleLabel={roleLabel(viewer)}>
-      <PageHeader eyebrow="Administration" title="Audit log" asOf={formatDateTime(new Date(), tz)} />
+      <PageHeader eyebrow="Administration" title="Audit log" asOf={formatDate(todayIn(tz))} />
       <Card title="Latest 200 events · records cannot be edited">
         <div className="-mx-4 overflow-x-auto sm:mx-0">
           <table className="w-full min-w-[640px] text-sm">

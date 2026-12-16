@@ -7,7 +7,7 @@ import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { interestSchedule, returnToDate } from "@/lib/interest";
 import { ReturnPanel } from "@/components/return-panel";
 import { InterestTable } from "@/components/interest-table";
-import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
+import { formatDate, todayIn } from "@/lib/dates";
 import { formatAmount, formatRate } from "@/lib/money";
 
 export default async function AccountPage() {
@@ -23,7 +23,7 @@ export default async function AccountPage() {
   const schedule = interestSchedule(ledger, rates, today, dayCount);
   const earned = returnToDate(ledger, rates, today, dayCount);
   const thisMonth = schedule.find((m) => m.partial);
-  const asOf = formatDateTime(new Date(), tz);
+  const asOf = formatDate(today);
   const cur = balance?.currency ?? null;
 
   return (
