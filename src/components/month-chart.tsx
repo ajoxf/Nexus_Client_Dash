@@ -88,16 +88,17 @@ export function MonthChart({
 
   return (
     <div>
-      {n > 1 && (
-        <div className="mb-2 flex gap-5 text-xs text-slate-600" aria-hidden>
-          {series.map((s) => (
-            <span key={s.name} className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: s.color }} />
-              {s.name}
-            </span>
-          ))}
-        </div>
-      )}
+      {/* A legend on every chart (one series too), so charts side by side start their plots at the same height. */}
+      <div className="mb-2 flex h-5 items-center gap-5 text-xs text-slate-600" aria-hidden>
+        {series.map((s) => (
+          <span key={s.name} className="inline-flex items-center gap-1.5">
+            {kind === "line"
+              ? <span className="inline-block h-0.5 w-3.5 rounded-full" style={{ background: s.color }} />
+              : <span className="inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: s.color }} />}
+            {s.name}
+          </span>
+        ))}
+      </div>
       <div ref={box} className="relative" onMouseLeave={() => setHover(null)}>
         <svg width={width} height={H} role="img" aria-label={label} className="block">
           {ticks.map((t) => (

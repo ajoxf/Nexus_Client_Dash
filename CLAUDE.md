@@ -24,7 +24,7 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   only a client with no rate at all shows "—".
   Whether the rate itself is shown on client pages is an admin setting (`app_settings.show_rate_to_clients`, off by
   default), which each client can override (`clients.show_rate`: null = follow the default, true = show, false = hide;
-  set by the admin on the client's page, admin-only in the DB). The "How it's worked out" breakdown has a Rate column (on the admin's rate basis)
+  set by the admin in the client page's "Interest rate (staff only)" card, admin-only in the DB). The "How it's worked out" breakdown has a Rate column (on the admin's rate basis)
   on staff pages always, and on the client page only when `show_rate_to_clients` is on; with the column a new rate
   starts a new line, without it runs at one balance are merged. Never a "Rate changed" label.
   Rates are shown and entered **per annum** (default) or **per month**, chosen by the admin in Settings

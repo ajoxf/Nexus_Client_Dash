@@ -119,32 +119,32 @@ export default async function Dashboard() {
       ) : (
         <>
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
-            <Card title="AUM, month end">
+            <Card title="AUM, month end" fill>
               <MonthChart kind="line" label="Assets under management at each month end" months={months}
-                series={[{ name: "AUM", color: SERIES_1, values: f.months.map((m) => num(m.closing)), display: f.months.map((m) => formatAmount(m.closing)) }]} />
-              <p className="mt-2 text-xs text-slate-500">The current month shows today&apos;s figure.</p>
+                series={[{ name: "AUM at month end", color: SERIES_1, values: f.months.map((m) => num(m.closing)), display: f.months.map((m) => formatAmount(m.closing)) }]} />
+              <p className="mt-auto pt-3 text-xs text-slate-500">*Month to date: the current month shows today&apos;s figure.</p>
             </Card>
-            <Card title="Capital flows by month">
+            <Card title="Capital flows by month" fill>
               <MonthChart kind="columns" label="Deposits and withdrawals each month" months={months}
                 series={[
                   { name: "Capital in", color: SERIES_1, values: f.months.map((m) => num(m.capitalIn)), display: f.months.map((m) => formatAmount(m.capitalIn)) },
                   { name: "Withdrawals", color: SERIES_2, values: f.months.map((m) => num(m.capitalOut.negated())), display: f.months.map((m) => formatAmount(m.capitalOut)) },
                 ]}
                 extra={{ name: "Net", display: f.months.map((m) => signed(m.capitalIn.minus(m.capitalOut))) }} />
-              <p className="mt-2 text-xs text-slate-500">Money in above the line, withdrawals below.</p>
+              <p className="mt-auto pt-3 text-xs text-slate-500">*Month to date. Money in above the line, withdrawals below.</p>
             </Card>
-            <Card title="Interest due and paid, by month">
+            <Card title="Interest due and paid, by month" fill>
               <MonthChart kind="columns" label="Interest due and interest paid for each month" months={months}
                 series={[
                   { name: "Due", color: SERIES_1, values: f.months.map((m) => num(m.interestDue)), display: f.months.map((m) => formatAmount(m.interestDue)) },
                   { name: "Paid", color: SERIES_2, values: f.months.map((m) => num(m.interestPaid)), display: f.months.map((m) => formatAmount(m.interestPaid)) },
                 ]}
                 extra={{ name: "Outstanding", display: f.months.map((m) => (m.partial ? "Not due yet" : formatAmount(m.interestOutstanding))) }} />
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-auto pt-3 text-xs text-slate-500">
                 *Month to date. Paid is counted against the month the interest is for. A due bar without a paid bar is interest still to pay.
               </p>
             </Card>
-            <Card title="Capital by client">
+            <Card title="Capital by client" fill>
               {f.holdings.length === 0 ? (
                 <p className="text-sm text-slate-500">No client has capital today.</p>
               ) : (
@@ -173,7 +173,7 @@ export default async function Dashboard() {
                   </tbody>
                 </table>
               )}
-              <p className="mt-2 text-xs text-slate-500">Today&apos;s capital, largest first. Each client&apos;s rate is on the Clients page.</p>
+              <p className="mt-auto pt-3 text-xs text-slate-500">Today&apos;s capital, largest first. Each client&apos;s rate is on the Clients page.</p>
             </Card>
           </div>
 

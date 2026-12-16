@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge, Card, PageHeader, Shell, Stat, StatGrid, buttonCls, inputCls, labelCls, secondaryButtonCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { LedgerTable } from "@/components/ledger-table";
+import { RateVisibilitySelect } from "@/components/rate-visibility";
 import { InterestTable } from "@/components/interest-table";
 import { DateInput } from "@/components/date-input";
 import { LoginRow } from "@/components/login-panel";
@@ -103,7 +104,11 @@ export default async function ClientDetail({ params, searchParams }: {
             <p className="text-sm">
               Now: <span className="num text-2xl font-semibold text-indigo-950">{formatRate(rateOn(rates, today), basis)}</span>
             </p>
-            <p className="mt-1 text-xs text-slate-500">A guide for staff. The client does not see the rate; they see interest paid and the return.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {(client.show_rate ?? showRateDefault)
+                ? "The client sees this rate on their page."
+                : "The client does not see the rate; they see interest accrued, paid out and the return."}
+            </p>
             <ul className="mt-3 divide-y divide-slate-100 text-sm text-slate-600">
               {rates.map((r) => (
                 <li key={r.id} className="py-2">
@@ -149,6 +154,13 @@ export default async function ClientDetail({ params, searchParams }: {
                   <DateInput id="effective_from" name="effective_from" required />
                 </div>
                 <div className="col-span-2"><SubmitButton>Add rate</SubmitButton></div>
+              </ActionForm>
+            )}
+            {isAdmin && (
+              <ActionForm action={setClientShowRate} className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
+                <input type="hidden" name="client_id" value={id} />
+                <RateVisibilitySelect saved={client.show_rate === null ? "default" : client.show_rate ? "show" : "hide"} defaultShow={showRateDefault} />
+                <div><SubmitButton className={secondaryButtonCls}>Save</SubmitButton></div>
               </ActionForm>
             )}
           </Card>
@@ -210,25 +222,6 @@ export default async function ClientDetail({ params, searchParams }: {
               <input id="display_name" name="display_name" defaultValue={client.display_name} maxLength={200} required className={inputCls} />
             </div>
             <div><SubmitButton className={secondaryButtonCls}>Save name</SubmitButton></div>
-          </ActionForm>
-          <ActionForm action={setClientShowRate} className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-6 sm:max-w-md">
-            <input type="hidden" name="client_id" value={id} />
-            <div>
-              <label htmlFor="show_rate" className={labelCls}>Interest rate on this client&rsquo;s page</label>
-              <select
-                id="show_rate" name="show_rate" className={inputCls}
-                defaultValue={client.show_rate === null ? "default" : client.show_rate ? "show" : "hide"}
-              >
-                <option value="default">Use the default in Settings (now: {showRateDefault ? "Show" : "Hide"})</option>
-                <option value="show">Show</option>
-                <option value="hide">Hide</option>
-              </select>
-              <p className="mt-1 text-xs text-slate-500">
-                The client now {(client.show_rate ?? showRateDefault) ? "sees" : "does not see"} their rate: the &ldquo;Your
-                interest rate&rdquo; figure and the Rate column in &ldquo;How it&rsquo;s worked out&rdquo;.
-              </p>
-            </div>
-            <div><SubmitButton className={secondaryButtonCls}>Save</SubmitButton></div>
           </ActionForm>
         </Card>
       )}

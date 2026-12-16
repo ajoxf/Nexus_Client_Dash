@@ -77,16 +77,17 @@ export function AuthCard({ title, children }: { title: string; children: React.R
   );
 }
 
-export function Card({ title, children, className = "", actions }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode }) {
+/** fill: the body stretches to the card's height (cards side by side), so a note with mt-auto sits at the bottom. */
+export function Card({ title, children, className = "", actions, fill = false }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode; fill?: boolean }) {
   return (
-    <section className={`border border-slate-200 bg-white ${className}`}>
+    <section className={`${fill ? "flex flex-col " : ""}border border-slate-200 bg-white ${className}`}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
           <h2 className="label text-slate-700">{title}</h2>
           {actions}
         </div>
       )}
-      <div className="p-4 sm:px-6 sm:py-5">{children}</div>
+      <div className={`${fill ? "flex flex-1 flex-col " : ""}p-4 sm:px-6 sm:py-5`}>{children}</div>
     </section>
   );
 }
