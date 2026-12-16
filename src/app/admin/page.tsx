@@ -15,6 +15,7 @@ export default async function AdminHome() {
   const sb = await createClient();
   const [clients, balances, ledger, rates] = await Promise.all([listClients(sb), listBalances(sb), listAllLedger(sb), listAllRates(sb)]);
   const today = todayIn(tz);
+  const thisMonth = today.slice(0, 7);
   const lastMonth = (() => {
     const [y, m] = today.split("-").map(Number);
     return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
@@ -73,15 +74,26 @@ export default async function AdminHome() {
           <div className="-mx-4 overflow-x-auto sm:mx-0">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-left label text-slate-500">
+                {/* Group headings say which month the interest columns are for. */}
+                <tr className="label text-slate-500">
+                  <th colSpan={3} />
+                  <th colSpan={3} className="px-2 pt-2">
+                    <span className="block border-b border-slate-200 pb-1.5 text-center">Interest for {formatMonth(lastMonth)}</span>
+                  </th>
+                  <th className="px-2 pt-2">
+                    <span className="block border-b border-slate-200 pb-1.5 text-right">{formatMonth(thisMonth)}, to date</span>
+                  </th>
+                  <th />
+                </tr>
+                <tr className="border-b border-slate-200 text-left align-top label text-slate-500">
                   <th className="px-4 py-2 sm:pl-0">Client</th>
                   <MoneyTh currency="USD">Balance</MoneyTh>
                   <th className="px-2 py-2 text-right">Rate</th>
-                  <MoneyTh currency="USD">Due {formatMonth(lastMonth)}</MoneyTh>
+                  <MoneyTh currency="USD">Due</MoneyTh>
                   <MoneyTh currency="USD">Paid</MoneyTh>
                   <MoneyTh currency="USD">Outstanding</MoneyTh>
-                  <MoneyTh currency="USD">Accrued this month</MoneyTh>
-                  <th className="px-2 py-2">Last entry</th>
+                  <MoneyTh currency="USD">Accrued</MoneyTh>
+                  <th className="px-2 py-2 text-right">Last entry</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,13 +105,22 @@ export default async function AdminHome() {
                     </td>
                     <td className={`num whitespace-nowrap px-2 py-2 text-right ${b && b.balance.startsWith("-") ? "text-red-700" : ""}`}>{formatAmount(b?.balance)}</td>
                     <td className="num whitespace-nowrap px-2 py-2 text-right">{formatRate(rate, basis)}</td>
-                    <td className="num whitespace-nowrap px-2 py-2 text-right">{last ? formatAmount(last.due) : "—"}</td>
-                    <td className="num whitespace-nowrap px-2 py-2 text-right">{last ? formatAmount(last.paid) : "—"}</td>
-                    <td className={`num whitespace-nowrap px-2 py-2 text-right ${last?.outstanding && last.outstanding.gt(0) ? "font-medium text-amber-700" : ""}`}>
-                      {last ? formatAmount(last.outstanding) : "—"}
+                    {last ? (
+                      <>
+                        <td className="num whitespace-nowrap px-2 py-2 text-right">{formatAmount(last.due)}</td>
+                        <td className="num whitespace-nowrap px-2 py-2 text-right">{formatAmount(last.paid)}</td>
+                        <td className={`num whitespace-nowrap px-2 py-2 text-right ${last.outstanding && last.outstanding.gt(0) ? "font-medium text-amber-700" : ""}`}>
+                          {formatAmount(last.outstanding)}
+                        </td>
+                      </>
+                    ) : (
+                      // Not an unmeasured figure: the client simply had no money invested that month.
+                      <td colSpan={3} className="whitespace-nowrap px-2 py-2 text-center text-slate-400">No balance in {formatMonth(lastMonth)}</td>
+                    )}
+                    <td className="num whitespace-nowrap px-2 py-2 text-right">{current ? formatAmount(current.due) : <span className="font-sans text-slate-400">No balance</span>}</td>
+                    <td className="whitespace-nowrap px-2 py-2 text-right">
+                      {b?.last_entry_date ? formatDate(b.last_entry_date) : <span className="text-slate-400">No entries</span>}
                     </td>
-                    <td className="num whitespace-nowrap px-2 py-2 text-right">{current ? formatAmount(current.due) : "—"}</td>
-                    <td className="whitespace-nowrap px-2 py-2">{formatDate(b?.last_entry_date)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -107,8 +128,9 @@ export default async function AdminHome() {
           </div>
         )}
         <p className="mt-3 text-xs text-slate-500">
-          Interest due is a staff guide: the daily capital balance at the client&apos;s rate. Clients do not see it; they see
-          interest paid and the return it gives. “—” means it cannot be calculated (for example, no rate set for days with a balance).
+          Interest is worked out on each day&apos;s capital balance at the client&apos;s rate. Due, Paid and Outstanding are for{" "}
+          {formatMonth(lastMonth)}, the last finished month; Accrued is {formatMonth(thisMonth)} up to today. “—” means it cannot
+          be calculated (for example, no rate set for days with a balance).
         </p>
       </Card>
 
