@@ -1,7 +1,8 @@
 // Hand-worked examples for the return based on interest actually paid. All data here is FAKE.
 import { describe, expect, test } from "vitest";
 import { capitalDays, monthlyReturns, periodReturn, returnToDate } from "@/lib/returns";
-import { buildStatement } from "@/lib/statement";
+import { buildStatement, lineDetails } from "@/lib/statement";
+import { interestSchedule } from "@/lib/interest";
 import type { LedgerRow } from "@/lib/interest";
 
 let n = 0;
@@ -142,29 +143,50 @@ describe("return over a statement period", () => {
   });
 });
 
-describe("statement for a period", () => {
+describe("statement for a period (bank statement, as the Transactions table)", () => {
   type Row = Parameters<typeof buildStatement>[0][number];
   const st = (entry_type: LedgerRow["entry_type"], amount: string, value_date: string, extra: Partial<Row> = {}): Row => ({
     ...e(entry_type, amount, value_date), description: null, effective_type: entry_type, ...extra,
   });
+  const rate = [{ monthly_rate: "0.01", annual_rate: null, effective_from: "2026-09-01" }]; // 1% a month
+  const f = (d: { toFixed(n: number): string } | null) => (d === null ? null : d.toFixed(2));
 
-  test("opening, movements, closing and a running balance; payouts do not change the balance", () => {
+  test("interest accrued is a credit each month, interest paid out a debit; balance = capital + unpaid interest", () => {
     const rows = [
       st("capital_in", "100000.00", "2026-09-01"),
-      st("capital_in", "50000.00", "2026-10-10"),
       st("interest_payout", "1000.00", "2026-10-02", { interest_month: "2026-09-01" }),
+      st("capital_in", "50000.00", "2026-10-10"),
       st("capital_out", "20000.00", "2026-11-05"),
       st("capital_in", "7.00", "2026-12-01"), // after the period
     ];
-    const s = buildStatement(rows, "2026-10-01", "2026-11-30");
-    expect(s.opening.toFixed(2)).toBe("100000.00");
-    expect(s.paidIn.toFixed(2)).toBe("50000.00");
-    expect(s.withdrawn.toFixed(2)).toBe("20000.00");
-    expect(s.closing.toFixed(2)).toBe("130000.00");
-    expect(s.interestPaid.toFixed(2)).toBe("1000.00");
-    expect(s.lines.map((l) => [l.row.value_date, l.balanceAfter.toFixed(2)])).toEqual([
-      ["2026-10-02", "100000.00"], ["2026-10-10", "150000.00"], ["2026-11-05", "130000.00"],
+    const s = buildStatement(rows, "2026-10-01", "2026-11-30", interestSchedule(rows, rate, "2026-11-30", "month"));
+    // September: 100,000 × 1% = 1,000.00 accrued on 30 Sep, before the period → opening 101,000.00
+    expect(f(s.opening)).toBe("101000.00");
+    expect(f(s.paidIn)).toBe("50000.00");
+    expect(f(s.withdrawn)).toBe("20000.00");
+    // October: (100,000 × 9 + 150,000 × 22) × 1% ÷ 31 = 1,354.84; November: (150,000 × 4 + 130,000 × 26) × 1% ÷ 30 = 1,326.67
+    expect(f(s.interestAccrued)).toBe("2681.51");
+    expect(f(s.interestPaid)).toBe("1000.00");
+    expect(f(s.closing)).toBe("132681.51");
+    expect(f(s.capitalClosing)).toBe("130000.00");
+    expect(f(s.interestUnpaid)).toBe("2681.51");
+    expect(s.lines.map((l) => [l.date, l.type, f(l.debit), f(l.credit), f(l.balanceAfter)])).toEqual([
+      ["2026-10-02", "interest_payout", "1000.00", null, "100000.00"],
+      ["2026-10-10", "capital_in", null, "50000.00", "150000.00"],
+      ["2026-10-31", "interest_accrued", null, "1354.84", "151354.84"],
+      ["2026-11-05", "capital_out", "20000.00", null, "131354.84"],
+      ["2026-11-30", "interest_accrued", null, "1326.67", "132681.51"],
     ]);
+    expect(lineDetails(s.lines[0], rows)).toBe("Interest for Sep 2026 paid out");
+    expect(lineDetails(s.lines[2], rows)).toBe("Interest for Oct 2026");
+  });
+
+  test("a period ending mid-month: that month's interest runs to the period's last day", () => {
+    const rows = [st("capital_in", "31000.00", "2026-12-01")];
+    const s = buildStatement(rows, "2026-12-01", "2026-12-10", interestSchedule(rows, rate, "2026-12-10", "month"));
+    // 31,000 × 1% × 10 ÷ 31 = 100.00
+    expect(s.lines.map((l) => [l.date, f(l.credit), f(l.balanceAfter)])).toEqual([["2026-12-01", "31000.00", "31000.00"], ["2026-12-10", "100.00", "31100.00"]]);
+    expect(lineDetails(s.lines[1], rows)).toBe("Interest for Dec 2026, to 10 Dec 2026");
   });
 
   test("a correction is listed and undoes its original on its own date", () => {
@@ -174,17 +196,29 @@ describe("statement for a period", () => {
       { ...wrong, reversed_by_id: "fake-rev" },
       st("reversal", "9000.00", "2026-10-20", { id: "fake-rev", reverses_id: wrong.id, effective_type: "capital_in" }),
     ];
-    const s = buildStatement(rows, "2026-10-01", "2026-10-31");
-    expect(s.lines.map((l) => l.balanceAfter.toFixed(2))).toEqual(["109000.00", "100000.00"]);
-    expect(s.paidIn.toFixed(2)).toBe("0.00"); // net of the correction
-    expect(s.closing.toFixed(2)).toBe("100000.00");
+    const s = buildStatement(rows, "2026-10-01", "2026-10-31", []); // no interest lines: capital only
+    expect(s.lines.map((l) => [f(l.debit), f(l.credit), f(l.balanceAfter)])).toEqual([[null, "9000.00", "109000.00"], ["9000.00", null, "100000.00"]]);
+    expect(f(s.paidIn)).toBe("0.00"); // net of the correction
+    expect(f(s.closing)).toBe("100000.00");
+    expect(lineDetails(s.lines[1], rows)).toBe("Cancels the deposit of 9,000.00 on 5 Oct 2026");
+  });
+
+  test("no rate at all → interest accrued and later balances are unmeasured (null), never a partial sum", () => {
+    const rows = [st("capital_in", "100.00", "2026-09-01"), st("capital_in", "50.00", "2026-10-05")];
+    const s = buildStatement(rows, "2026-10-01", "2026-10-31", interestSchedule(rows, [], "2026-10-31", "month"));
+    expect(s.opening).toBeNull(); // September's interest cannot be worked out
+    expect(s.interestAccrued).toBeNull();
+    expect(s.closing).toBeNull();
+    expect(s.interestUnpaid).toBeNull();
+    expect(f(s.capitalClosing)).toBe("150.00"); // control: capital is still measured
+    expect(s.lines.find((l) => l.type === "interest_accrued")!.unmeasured).toBe(true);
   });
 
   test("an empty period still has opening and closing balances", () => {
-    const s = buildStatement([st("capital_in", "100.00", "2026-01-01")], "2026-10-01", "2026-10-31");
+    const s = buildStatement([st("capital_in", "100.00", "2026-01-01")], "2026-10-01", "2026-10-31", []);
     expect(s.lines).toEqual([]);
-    expect(s.opening.toFixed(2)).toBe("100.00");
-    expect(s.closing.toFixed(2)).toBe("100.00");
+    expect(f(s.opening)).toBe("100.00");
+    expect(f(s.closing)).toBe("100.00");
   });
 });
 

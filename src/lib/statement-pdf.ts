@@ -1,9 +1,9 @@
 import "server-only";
 // Lays out a Statement as an A4 PDF in the portal's look (navy band, brass rule). Built-in Helvetica, no external files.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { formatDate, formatMonth } from "./dates";
+import { formatDate } from "./dates";
 import { formatAmount, formatPercent, type Dec } from "./money";
-import type { Statement, StatementLine } from "./statement";
+import { lineDetails, statementLabel, type Statement, type StatementRow } from "./statement";
 
 const NAVY = rgb(14 / 255, 31 / 255, 56 / 255);
 const BRASS = rgb(168 / 255, 139 / 255, 87 / 255);
@@ -13,13 +13,6 @@ const RULE = rgb(226 / 255, 223 / 255, 216 / 255);
 const W = 595.28;
 const H = 841.89;
 const M = 48; // page margin
-
-const LABEL: Record<string, string> = {
-  capital_in: "Deposit",
-  capital_out: "Withdrawal",
-  interest_payout: "Interest paid",
-  reversal: "Correction",
-};
 
 /** Built-in fonts only cover Western European characters: anything else becomes "?" instead of failing. */
 function safe(font: PDFFont, text: string): string {
@@ -37,9 +30,9 @@ function fit(font: PDFFont, text: string, size: number, width: number): string {
   return `${t}…`;
 }
 
-const signed = (d: Dec) => (d.isNegative() ? `-${formatAmount(d.abs())}` : formatAmount(d));
+const signed = (d: Dec | null) => (d === null ? "-" : d.isNegative() ? `-${formatAmount(d.abs())}` : formatAmount(d));
 
-export async function statementPdf(s: Statement, opts: { clientName: string; reference: string; currency: string; issued: string }): Promise<Uint8Array> {
+export async function statementPdf(s: Statement, opts: { clientName: string; reference: string; currency: string; issued: string; ledger: StatementRow[] }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle("Nexus capital account statement");
   doc.setProducer("Nexus");
@@ -81,11 +74,13 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
     [`Opening balance, ${formatDate(s.from)}`, signed(s.opening)],
     ["Deposits", formatAmount(s.paidIn)],
     ["Withdrawals", formatAmount(s.withdrawn)],
+    ["Interest accrued", s.interestAccrued === null ? "-" : formatAmount(s.interestAccrued)],
+    ["Interest paid out", formatAmount(s.interestPaid)],
     [`Closing balance, ${formatDate(s.to)}`, signed(s.closing)],
   ];
   const summary2: [string, string][] = [
-    ["Interest paid in the period", formatAmount(s.interestPaid)],
-    ["Paid for months in the period", formatAmount(r.interestPaid)],
+    ["Capital (deposits - withdrawals)", signed(s.capitalClosing)],
+    ["Interest not yet paid out", signed(s.interestUnpaid)],
     [`Total return (${r.days} days)`, formatPercent(r.periodReturn)],
     ["Yearly return", formatPercent(r.annualised, "a year")],
   ];
@@ -104,35 +99,27 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
     return yy;
   };
   const end1 = box(summary, M, `Balance (${opts.currency})`);
-  const end2 = box(summary2, M + colW + 24, `Interest and return (${opts.currency})`);
+  const end2 = box(summary2, M + colW + 24, `At the end of the period (${opts.currency})`);
   y = Math.min(end1, end2) - 34;
 
-  // ---- Entries table ----
-  const cols = { date: M, type: M + 62, details: M + 150, amount: W - M - 128, balance: W - M };
+  // ---- Entries table: a bank statement, like the Transactions table on the pages ----
+  const cols = { date: M, type: M + 58, details: M + 146, debit: W - M - 150, credit: W - M - 75, balance: W - M };
   const header = (pg: PDFPage, yy: number) => {
-    text(pg, "DATE", cols.date, yy, { size: 7.5, font: bold, color: MUTED });
-    text(pg, "TYPE", cols.type, yy, { size: 7.5, font: bold, color: MUTED });
-    text(pg, "DETAILS", cols.details, yy, { size: 7.5, font: bold, color: MUTED });
-    text(pg, "AMOUNT", cols.amount, yy, { size: 7.5, font: bold, color: MUTED, right: true });
-    text(pg, `BALANCE (${opts.currency})`, cols.balance, yy, { size: 7.5, font: bold, color: MUTED, right: true });
+    const h = { size: 7.5, font: bold, color: MUTED };
+    text(pg, "DATE", cols.date, yy, h);
+    text(pg, "TYPE", cols.type, yy, h);
+    text(pg, "DETAILS", cols.details, yy, h);
+    text(pg, "DEBIT", cols.debit, yy, { ...h, right: true });
+    text(pg, "CREDIT", cols.credit, yy, { ...h, right: true });
+    text(pg, `BALANCE (${opts.currency})`, cols.balance, yy, { ...h, right: true });
     pg.drawRectangle({ x: M, y: yy - 6, width: W - 2 * M, height: 0.8, color: rgb(204 / 255, 200 / 255, 191 / 255) });
     return yy - 20;
   };
-  text(p, "ENTRIES IN THE PERIOD", M, y, { size: 7.5, font: bold, color: MUTED });
+  text(p, "TRANSACTIONS IN THE PERIOD", M, y, { size: 7.5, font: bold, color: MUTED });
   y = header(p, y - 18);
 
-  const details = (l: StatementLine) => {
-    const r0 = l.row;
-    const parts: string[] = [];
-    if (r0.entry_type === "interest_payout" && r0.interest_month) parts.push(`For ${formatMonth(r0.interest_month)}`);
-    if (r0.entry_type === "reversal") parts.push(`Cancels the ${LABEL[r0.effective_type]?.toLowerCase() ?? "entry"}`);
-    if (r0.reversed_by_id) parts.push("Cancelled by a correction");
-    if (r0.description) parts.push(r0.description);
-    return parts.join(" · ");
-  };
-
   if (s.lines.length === 0) {
-    text(p, "No entries in this period.", M, y, { color: MUTED });
+    text(p, "No transactions in this period.", M, y, { color: MUTED });
     y -= 16;
   }
   for (const l of s.lines) {
@@ -140,16 +127,19 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
       p = newPage(false);
       y = header(p, H - 80);
     }
-    const r0 = l.row;
-    // Signed by its effect: a withdrawal is minus; a correction undoes its original (a cancelled withdrawal is plus).
-    const effect = r0.effective_type === "interest_payout" ? l.interestEffect : l.capitalEffect;
-    const amount = effect.isPositive() && r0.entry_type === "reversal" ? `+${formatAmount(effect)}` : signed(effect);
-    const muted = !!r0.reversed_by_id;
-    text(p, formatDate(r0.value_date), cols.date, y, { color: muted ? MUTED : INK });
-    text(p, LABEL[r0.entry_type] ?? r0.entry_type, cols.type, y, { color: muted ? MUTED : INK });
-    text(p, details(l), cols.details, y, { width: cols.amount - cols.details - 72, color: MUTED });
-    text(p, amount, cols.amount, y, { right: true, color: muted ? MUTED : INK });
-    text(p, signed(l.balanceAfter), cols.balance, y, { right: true });
+    const muted = !!l.row?.reversed_by_id;
+    const c = muted ? MUTED : INK;
+    text(p, formatDate(l.date), cols.date, y, { color: c });
+    text(p, statementLabel(l.type), cols.type, y, { color: c, width: cols.details - cols.type - 6 });
+    text(p, lineDetails(l, opts.ledger), cols.details, y, { width: cols.debit - cols.details - 62, color: MUTED });
+    if (l.debit) text(p, formatAmount(l.debit), cols.debit, y, { right: true, color: c });
+    if (l.credit || l.unmeasured) text(p, l.credit ? formatAmount(l.credit) : "-", cols.credit, y, { right: true, color: c });
+    if (muted) for (const [x, amt] of [[cols.debit, l.debit], [cols.credit, l.credit]] as const) {
+      if (!amt) continue;
+      const w = reg.widthOfTextAtSize(formatAmount(amt), 9);
+      p.drawRectangle({ x: x - w, y: y + 3, width: w, height: 0.6, color: MUTED }); // struck through, as on the pages
+    }
+    text(p, signed(l.balanceAfter), cols.balance, y, { right: true, font: bold });
     p.drawRectangle({ x: M, y: y - 6, width: W - 2 * M, height: 0.4, color: RULE });
     y -= 18;
   }
@@ -158,9 +148,11 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
   if (y < M + 80) { p = newPage(false); y = H - 80; }
   y -= 14;
   for (const note of [
-    "Balance = money invested minus withdrawals. Interest is paid out and does not change it.",
+    "Balance = deposits - withdrawals + interest accrued - interest paid out (capital plus interest not yet paid out).",
+    "Interest accrued is worked out daily and shown as one line per month; the last month runs to the end of the period.",
     "Entries are never edited or deleted: a mistake is cancelled by a correction, and both appear here.",
-    "Total return = interest for the months in the period as a % of the money invested, each deposit counted from the day it arrived (balance × days). Yearly return = the same as a rate per year. Not compounded.",
+    "Total return = interest paid for the months in the period as a % of the money invested, each deposit counted from",
+    "the day it arrived (balance × days). Yearly return = the same as a rate per year. Not compounded.",
   ]) {
     text(p, note, M, y, { size: 7.5, color: MUTED, width: W - 2 * M });
     y -= 11;

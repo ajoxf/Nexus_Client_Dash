@@ -3,19 +3,10 @@ import { D, formatAmount, formatMoney, sharedCurrency, type Dec } from "@/lib/mo
 import type { LedgerViewRow } from "@/lib/data";
 import type { MonthInterest } from "@/lib/interest";
 import { ENTRY_LABEL, MoneyTh } from "./ui";
+import { effect } from "@/lib/statement";
 
-/**
- * What a line does to the statement balance (bank-statement style, owner's decision 16 Dec 2026):
- *   deposit +, withdrawal −, interest accrued + (one line per month), interest paid out −,
- *   a correction undoes its original on its own date.
- * Statement balance = deposits − withdrawals + interest accrued − interest paid out = capital + unpaid interest.
- */
-export function effect(r: { entry_type: string; effective_type: string; amount: string }): Dec {
-  const a = new D(r.amount);
-  const sign: Record<string, number> = { capital_in: 1, capital_out: -1, interest_payout: -1, interest_accrued: 1 };
-  if (r.entry_type === "reversal") return a.times(-(sign[r.effective_type] ?? 0));
-  return a.times(sign[r.entry_type] ?? 0);
-}
+// What a line does to the balance: shared with the PDF and CSV statements (src/lib/statement.ts).
+export { effect };
 
 /**
  * Balance after each line, in date order (value date, then the time it was recorded). A line whose amount is not

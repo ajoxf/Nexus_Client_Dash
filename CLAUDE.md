@@ -52,7 +52,10 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   weighted rate, alerts for interest payable on finished months. Logic in `src/lib/portfolio.ts`. A total with any
   unmeasured part is "—", never a partial sum.
 - **Statements:** only staff can download, as PDF (`/statement/pdf`, `src/lib/statement-pdf.ts`) or CSV, for a chosen
-  date range (`src/lib/statement.ts`). File names carry an opaque id, never a name. Clients view their page only.
+  date range (`src/lib/statement.ts`). Same bank-statement layout as Transactions (Debit / Credit / Balance, interest
+  accrued per month, the last month to the period's end; full edit trail). Summary: opening, deposits, withdrawals,
+  interest accrued, interest paid out, closing, and capital + interest not yet paid out at the end.
+  File names carry an opaque id, never a name. Clients view their page only.
 - **Currency:** USD only for now. **Timezone:** admin-configurable in Settings (stored in `app_settings`);
   default Gulf Standard Time (`Asia/Dubai`, UTC+4). Never hard-code a timezone.
 
