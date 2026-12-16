@@ -11,11 +11,11 @@ const TONE: Record<string, string> = {
 };
 
 /**
- * hideCancelled (the client's own page): leave out entries that were cancelled and the corrections that cancel them,
- * so an edit shows only its result. They stay in the ledger and on staff pages and statements.
+ * hideCorrections (the client's own page): leave out the correction lines. The cancelled entry still shows, struck
+ * through and marked "Cancelled", next to the entry that replaced it. Staff pages and statements show everything.
  */
-export function LedgerTable({ rows: all, action, hideCancelled = false }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode; hideCancelled?: boolean }) {
-  const rows = hideCancelled ? all.filter((r) => r.entry_type !== "reversal" && !r.reversed_by_id) : all;
+export function LedgerTable({ rows: all, action, hideCorrections = false }: { rows: LedgerViewRow[]; action?: (row: LedgerViewRow) => React.ReactNode; hideCorrections?: boolean }) {
+  const rows = hideCorrections ? all.filter((r) => r.entry_type !== "reversal") : all;
   if (rows.length === 0) return <p className="text-sm text-slate-500">No entries yet.</p>;
   const byId = new Map(rows.map((r) => [r.id, r]));
   // Currency goes in the heading when every row shares it; otherwise each amount carries its own code.

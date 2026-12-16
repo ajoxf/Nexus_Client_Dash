@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatMonth } from "@/lib/dates";
 import { D, formatAmount, formatPercent, type Dec } from "@/lib/money";
 import type { DayCount, InterestStep } from "@/lib/interest";
 import { shareInterest, type MonthReturn } from "@/lib/returns";
@@ -68,7 +68,11 @@ export function ReturnBreakdown({ m, own }: { m: MonthReturn; own: boolean }) {
           </li>
         </ul>
       ) : (
-        <p>The return is worked out once the month is over and its interest is {own ? "received" : "paid"}.</p>
+        <p>
+          Interest shows &ldquo;—&rdquo; until the interest for {formatMonth(m.month)} is {own ? "paid to you" : "paid (entered as Interest paid)"}.
+          It is then shared across these lines, and the return is worked out.
+          {!own && " For the amount due at the client's rate, see \u201cInterest due at the rate\u201d below."}
+        </p>
       )}
     </div>
   );
