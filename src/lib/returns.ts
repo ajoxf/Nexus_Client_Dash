@@ -87,6 +87,19 @@ export function balanceSteps(rows: LedgerRow[], from: string, to: string): Balan
   return steps;
 }
 
+/**
+ * Share a month's interest across its runs of days, in proportion to balance × days, rounded to the cent.
+ * The last run takes the rounding difference, so the shares always add up exactly to `paid`.
+ */
+export function shareInterest(paid: Dec, steps: BalanceStep[]): Dec[] {
+  const total = steps.reduce((a, s) => a.plus(s.balanceDays), new D(0));
+  if (total.lte(0)) return steps.map(() => new D(0));
+  const shares = steps.map((s) => paid.times(s.balanceDays).dividedBy(total).toDecimalPlaces(2, D.ROUND_HALF_UP));
+  const diff = paid.minus(shares.reduce((a, x) => a.plus(x), new D(0)));
+  if (shares.length) shares[shares.length - 1] = shares[shares.length - 1].plus(diff);
+  return shares;
+}
+
 /** Interest paid for the months from `fromMonth` to `toMonth` (YYYY-MM, inclusive). */
 export function paidForMonths(rows: LedgerRow[], fromMonth: string, toMonth: string): Dec {
   return liveEntries(rows)
