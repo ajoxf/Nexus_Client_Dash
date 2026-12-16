@@ -55,11 +55,15 @@ export async function statementPdf(s: Statement, opts: { clientName: string; ref
     const band = first ? 78 : 44;
     p.drawRectangle({ x: 0, y: H - band, width: W, height: band, color: NAVY });
     p.drawRectangle({ x: 0, y: H - band - 3, width: W, height: 3, color: BRASS });
-    // Wordmark: "NORDSTAR" bold, "ACCESS" regular and slightly dimmer, letter-spaced as on the site.
+    // Wordmark as on the site: "NORDSTAR" bold and letter-spaced, a hairline divider, then "Access" in brass.
     const markSize = first ? 15 : 10.5;
-    const mark = "N O R D S T A R     ";
-    p.drawText(mark, { x: M, y: H - (first ? 42 : 28), size: markSize, font: bold, color: rgb(1, 1, 1) });
-    p.drawText("A C C E S S", { x: M + bold.widthOfTextAtSize(mark, markSize), y: H - (first ? 42 : 28), size: markSize, font: reg, color: rgb(0.85, 0.87, 0.9) });
+    const baseY = H - (first ? 42 : 28);
+    const mark = "N O R D S T A R";
+    const markW = bold.widthOfTextAtSize(mark, markSize);
+    p.drawText(mark, { x: M, y: baseY, size: markSize, font: bold, color: rgb(1, 1, 1) });
+    const gap = markSize * 0.8;
+    p.drawRectangle({ x: M + markW + gap, y: baseY - markSize * 0.15, width: 0.6, height: markSize * 1.05, color: rgb(0.45, 0.52, 0.62) });
+    p.drawText("Access", { x: M + markW + gap * 2, y: baseY, size: markSize * 1.1, font: reg, color: rgb(214 / 255, 195 / 255, 155 / 255) });
     if (first) p.drawRectangle({ x: M, y: H - 50, width: 24, height: 1, color: BRASS });
     text(p, "Capital account statement", W - M, H - (first ? 42 : 28), { size: first ? 11 : 9, color: rgb(1, 1, 1), right: true });
     return p;

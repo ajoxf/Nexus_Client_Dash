@@ -1,14 +1,23 @@
 import Link from "next/link";
 import { NavLinks } from "./nav-links";
 
-/** Wordmark "NORDSTAR ACCESS": letter-spaced capitals ("Access" lighter) with a thin brass rule. */
+/**
+ * Wordmark: "NORDSTAR" in bold, widely spaced capitals with a thin brass rule under it, then a hairline divider and
+ * "Access" in brass, normal case and spacing, so the product name reads as its own word.
+ */
 export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "sm" | "md" | "lg" }) {
-  const text = tone === "light" ? "text-white" : "text-indigo-900";
-  const sz = size === "lg" ? "text-2xl tracking-[0.32em]" : size === "sm" ? "text-sm tracking-[0.28em]" : "text-lg tracking-[0.3em]";
+  const light = tone === "light";
+  const main = size === "lg" ? "text-2xl tracking-[0.32em]" : size === "sm" ? "text-sm tracking-[0.28em]" : "text-lg tracking-[0.3em]";
+  const sub = size === "lg" ? "text-[1.6rem]" : size === "sm" ? "text-[0.95rem]" : "text-xl";
   return (
-    <span className={`inline-flex flex-col items-start gap-1 font-semibold leading-none ${text} ${sz}`}>
-      <span className="whitespace-nowrap">NORDSTAR <span className="font-normal opacity-75">ACCESS</span></span>
-      <span aria-hidden className={`h-px w-8 ${tone === "light" ? "bg-brass-300" : "bg-brass-500"}`} />
+    <span className="inline-flex items-baseline gap-3 whitespace-nowrap leading-none">
+      <span className={`inline-flex flex-col items-start gap-1 font-semibold ${light ? "text-white" : "text-indigo-900"} ${main}`}>
+        NORDSTAR
+        <span aria-hidden className={`h-px w-8 ${light ? "bg-brass-300" : "bg-brass-500"}`} />
+      </span>
+      <span className={`border-l pl-3 font-normal tracking-wide ${light ? "border-white/35 text-brass-300" : "border-slate-300 text-brass-700"} ${sub}`}>
+        Access
+      </span>
     </span>
   );
 }
