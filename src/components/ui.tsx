@@ -117,9 +117,18 @@ export function Badge({ children, tone = "neutral" }: { children: React.ReactNod
 /** Column heading for amounts: the name, with its currency on a second line, so rows show plain figures. */
 export function MoneyTh({ children, currency, className = "" }: { children: React.ReactNode; currency: string | null; className?: string }) {
   return (
-    <th className={`whitespace-nowrap px-2 py-2 text-right sm:min-w-28 ${className}`}>
-      {children}
+    <th className={`px-2 py-2 text-right sm:min-w-28 ${className}`}>
+      <span className="ml-auto block max-w-[8.5rem] text-balance">{children}</span>
       {currency && <span className="block text-slate-400">{currency}</span>}
+    </th>
+  );
+}
+
+/** Column heading for a right-aligned figure that is not money (e.g. a %): long names wrap onto two lines. */
+export function NumTh({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <th className={`px-2 py-2 text-right ${className}`}>
+      <span className="ml-auto block max-w-[7rem] text-balance">{children}</span>
     </th>
   );
 }

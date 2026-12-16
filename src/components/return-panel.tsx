@@ -1,4 +1,4 @@
-import { Card, MoneyTh, Stat, StatGrid } from "./ui";
+import { Card, MoneyTh, NumTh, Stat, StatGrid } from "./ui";
 import { ReturnBreakdown } from "./breakdown";
 import { Fragment } from "react";
 import { formatDate, formatMonth } from "@/lib/dates";
@@ -74,8 +74,8 @@ export function ReturnsTable({ months, currency, today, own = true }: { months: 
               <th className="hidden w-full px-2 py-2 sm:table-cell">Note</th>
               <MoneyTh currency={currency}>Balance at month end</MoneyTh>
               <MoneyTh currency={currency}>{own ? "Interest received" : "Interest paid"}</MoneyTh>
-              <th className="whitespace-nowrap px-2 py-2 text-right">Monthly return</th>
-              <th className="whitespace-nowrap py-2 pl-2 text-right">Yearly return</th>
+              <NumTh>Monthly return</NumTh>
+              <NumTh className="pr-0">Yearly return</NumTh>
             </tr>
           </thead>
           <tbody>
@@ -105,6 +105,7 @@ export function ReturnsTable({ months, currency, today, own = true }: { months: 
         </table>
       </div>
       <p className="mt-3 text-xs text-slate-500">
+        {own ? "Interest received = the interest paid out to you for that month." : "Interest paid = the interest paid out to the client for that month."}{" "}
         Monthly return = interest for the month as a % of the money invested that month, each deposit counted from the day it arrived.
         Yearly return = the same, as a rate per year.
         &ldquo;—&rdquo; means there is no figure yet: the month is not paid or not over.
