@@ -125,12 +125,12 @@ export function MoneyTh({ children, currency, className = "" }: { children: Reac
 }
 
 export const inputCls =
-  "w-full rounded-sm border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-700 focus:outline-none focus:ring-1 focus:ring-indigo-700";
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-700 focus:outline-none focus:ring-1 focus:ring-indigo-700";
 export const labelCls = "mb-1.5 block label text-slate-600";
 export const buttonCls =
-  "inline-flex items-center justify-center rounded-sm bg-indigo-800 px-5 py-2.5 text-sm font-medium tracking-wide text-white transition-colors hover:bg-indigo-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-lg bg-indigo-800 px-5 py-2.5 text-sm font-medium tracking-wide text-white transition-colors hover:bg-indigo-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60";
 export const secondaryButtonCls =
-  "inline-flex items-center justify-center rounded-sm border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-700 hover:text-indigo-800";
+  "inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-700 hover:text-indigo-800";
 
 export const ENTRY_LABEL: Record<string, string> = {
   capital_in: "Capital paid in",
