@@ -233,6 +233,17 @@ describe("settings (timezone)", () => {
       expect((await act(db, as.admin, "update public.app_settings set rate_basis = 'weekly'")).error).toMatch(/rate_basis/);
     }));
 
+  test("interest day count: anyone can read it (default actual/365); only the admin can change it", () =>
+    withRollback(async (db) => {
+      await seed(db);
+      expect((await act(db, as.clientA, "select day_count from public.app_settings")).rows).toEqual([{ day_count: "actual_365" }]);
+      const upd = "update public.app_settings set day_count = 'month' returning day_count";
+      expect((await act(db, as.clientA, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.accountant, upd)).rows).toHaveLength(0);
+      expect((await act(db, as.admin, upd)).rows).toEqual([{ day_count: "month" }]);
+      expect((await act(db, as.admin, "update public.app_settings set day_count = 'actual_360'")).error).toMatch(/day_count/);
+    }));
+
   test("an unknown timezone is refused; settings cannot be deleted", () =>
     withRollback(async (db) => {
       await seed(db);

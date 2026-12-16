@@ -1,10 +1,10 @@
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/money";
 import { MoneyTh } from "./ui";
-import type { MonthInterest } from "@/lib/interest";
+import type { DayCount, MonthInterest } from "@/lib/interest";
 
 /** Month-by-month interest due / paid / outstanding. Shown to staff and to the client (own only). */
-export function InterestTable({ schedule, currency, today }: { schedule: MonthInterest[]; currency: string; today: string }) {
+export function InterestTable({ schedule, currency, today, dayCount }: { schedule: MonthInterest[]; currency: string; today: string; dayCount: DayCount }) {
   if (schedule.length === 0) return <p className="text-sm text-slate-500">No capital yet.</p>;
   return (
     <>
@@ -37,8 +37,10 @@ export function InterestTable({ schedule, currency, today }: { schedule: MonthIn
         </table>
       </div>
       <p className="mt-3 text-xs text-slate-500">
-        Interest due = for each day, capital balance × monthly rate ÷ days in the month, added up and rounded to the cent.
-        A full month at a steady balance gives exactly the monthly rate. No interest accrues on a zero or negative balance.
+        {dayCount === "actual_365"
+          ? "Interest due = for each day, capital balance × annual rate ÷ 365, added up for the month and rounded to the cent. A 31-day month earns a little more than a 30-day month."
+          : "Interest due = for each day, capital balance × monthly rate ÷ days in the month, added up and rounded to the cent. A full month at a steady balance gives exactly the monthly rate."}
+        {" "}No interest accrues on a zero or negative balance.
       </p>
     </>
   );

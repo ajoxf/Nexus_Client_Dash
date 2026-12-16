@@ -1,4 +1,3 @@
-// DRAFT, not used by any page yet (dashboard awaiting the owner's approval of the mock-up).
 // Fund-level figures for the admin dashboard, built from every client's ledger and rates.
 // The book is run like debt: clients lend capital (principal) and are paid interest at their rate.
 //
@@ -10,7 +9,7 @@
 // - Weighted average rate = Σ(balance × monthly rate) ÷ Σ balance over clients with a positive balance
 //   on the as-of day; null if any of them has no rate. Annual figures are simple: × 12.
 import { D, type Dec } from "./money";
-import { interestSchedule, liveEntries, monthlyRateOf, type LedgerRow, type MonthInterest, type RateRow } from "./interest";
+import { interestSchedule, liveEntries, monthlyRateOf, type DayCount, type LedgerRow, type MonthInterest, type RateRow } from "./interest";
 import { daysInMonth, monthsBetween } from "./dates";
 
 export type ClientBook = { id: string; name: string; ledger: LedgerRow[]; rates: RateRow[] };
@@ -29,6 +28,15 @@ export type FundMonth = {
 
 export type Holding = { id: string; name: string; balance: Dec; share: Dec | null; monthlyRate: Dec | null };
 
+/** Interest owed to one client for finished months (an alert on the dashboard). */
+export type Payable = {
+  id: string;
+  name: string;
+  amount: Dec | null; // net still to pay over all finished months; null when a month cannot be computed (no rate)
+  months: { month: string; outstanding: Dec | null }[]; // oldest first
+  payableSince: string; // the day after the oldest unpaid month ended (YYYY-MM-DD)
+};
+
 export type FundSummary = {
   asOf: string;
   aum: Dec;
@@ -37,7 +45,8 @@ export type FundSummary = {
   weightedMonthlyRate: Dec | null;
   annualInterestRunRate: Dec | null; // Σ balance × monthly rate × 12, at today's balances and rates
   accruedThisMonth: Dec | null;
-  payable: Dec | null; // unpaid interest for completed months (Σ outstanding), all clients
+  payable: Dec | null; // Σ of each client's net unpaid interest for finished months, where above zero
+  payables: Payable[]; // clients with interest to pay, largest first; unknown amounts first
   ytd: { capitalIn: Dec; capitalOut: Dec; netFlow: Dec; interestPaid: Dec; interestDue: Dec | null };
   months: FundMonth[]; // oldest first, up to `monthsBack` months ending with the as-of month
 };
@@ -80,11 +89,11 @@ function sumKnown(xs: (Dec | null | undefined)[]): Dec | null {
   return s;
 }
 
-export function fundSummary(books: ClientBook[], asOf: string, monthsBack = 12): FundSummary {
+export function fundSummary(books: ClientBook[], asOf: string, dayCount: DayCount, monthsBack = 12): FundSummary {
   const asOfMonth = asOf.slice(0, 7);
   const lives = books.map((b) => ({ ...b, live: liveEntries(b.ledger) }));
   const schedules = new Map<string, Map<string, MonthInterest>>(
-    books.map((b) => [b.id, new Map(interestSchedule(b.ledger, b.rates, asOf).map((m) => [m.month, m]))]),
+    books.map((b) => [b.id, new Map(interestSchedule(b.ledger, b.rates, asOf, dayCount).map((m) => [m.month, m]))]),
   );
 
   // Month range: the last `monthsBack` months, but not before the first entry.
@@ -136,10 +145,27 @@ export function fundSummary(books: ClientBook[], asOf: string, monthsBack = 12):
   const weightedMonthlyRate = monthlyCost && positiveTotal.gt(0) ? monthlyCost.dividedBy(positiveTotal) : null;
   const annualInterestRunRate = monthlyCost ? monthlyCost.times(12).toDecimalPlaces(2, D.ROUND_HALF_UP) : null;
 
-  // Unpaid interest for completed months, across each client's full history.
-  const payable = sumKnown(
-    books.flatMap((b) => [...(schedules.get(b.id)?.values() ?? [])].filter((m) => !m.partial).map((m) => m.outstanding)),
-  );
+  // Alerts: per client, the net interest still to pay for finished months (over- and under-payments offset).
+  // A client is listed when that net is above zero, or cannot be computed. An overpaid client (net below zero)
+  // is not listed and adds nothing to the total payable.
+  const payables: Payable[] = [];
+  for (const b of books) {
+    const done = [...(schedules.get(b.id)?.values() ?? [])].filter((m) => !m.partial).sort((x, y) => (x.month < y.month ? -1 : 1));
+    const net = sumKnown(done.map((m) => m.outstanding));
+    if (net !== null && !net.gt(0)) continue;
+    const open = done.filter((m) => m.outstanding === null || m.outstanding.gt(0));
+    if (open.length === 0) continue;
+    const [y, mo] = open[0].month.split("-").map(Number);
+    const next = mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, "0")}-01`;
+    payables.push({
+      id: b.id, name: b.name, amount: net,
+      months: open.map((m) => ({ month: m.month, outstanding: m.outstanding })), payableSince: next,
+    });
+  }
+  payables.sort((a, b) => (a.amount === null ? -1 : b.amount === null ? 1 : b.amount.comparedTo(a.amount)) || a.name.localeCompare(b.name));
+
+  // Total payable now = Σ of those clients' net amounts; unknown if any client's is unknown.
+  const payable = sumKnown(payables.map((p) => p.amount));
   const accruedThisMonth = sumKnown(books.map((b) => schedules.get(b.id)?.get(asOfMonth)?.due ?? ZERO()));
 
   // Year to date (calendar year of the as-of date), from the full history, not only the chart range.
@@ -157,6 +183,7 @@ export function fundSummary(books: ClientBook[], asOf: string, monthsBack = 12):
     annualInterestRunRate,
     accruedThisMonth,
     payable,
+    payables,
     ytd: {
       capitalIn: ytdIn,
       capitalOut: ytdOut,

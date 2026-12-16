@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, MoneyTh, PageHeader, Shell, Stat, StatGrid, buttonCls } from "@/components/ui";
 import { requireStaff } from "@/lib/viewer";
-import { getRateBasis, getTimezone } from "@/lib/settings";
+import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { listAllLedger, listAllRates, listBalances, listClients, rateOn } from "@/lib/data";
 import { interestSchedule } from "@/lib/interest";
@@ -11,7 +11,7 @@ import { roleLabel, staffNav } from "./nav";
 
 export default async function AdminHome() {
   const viewer = await requireStaff();
-  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
+  const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
   const sb = await createClient();
   const [clients, balances, ledger, rates] = await Promise.all([listClients(sb), listBalances(sb), listAllLedger(sb), listAllRates(sb)]);
   const today = todayIn(tz);
@@ -24,8 +24,11 @@ export default async function AdminHome() {
     const b = balances.find((x) => x.client_id === c.id);
     const cl = ledger.filter((e) => e.client_id === c.id);
     const cr = rates.filter((r) => r.client_id === c.id);
-    const sched = interestSchedule(cl, cr, today);
-    return { c, b, rate: rateOn(cr, today), last: sched.find((s) => s.month === lastMonth), current: sched.find((s) => s.month === today.slice(0, 7)) };
+    const sched = interestSchedule(cl, cr, today, dayCount);
+    // Same rule as the dashboard alerts: net unpaid interest for finished months above zero, or unknown.
+    const done = sched.filter((s) => !s.partial);
+    const unpaid = done.some((s) => s.outstanding === null) || done.reduce((a, s) => a.plus(s.outstanding ?? 0), new D(0)).gt(0);
+    return { c, b, unpaid, rate: rateOn(cr, today), last: sched.find((s) => s.month === lastMonth), current: sched.find((s) => s.month === today.slice(0, 7)) };
   });
   const active = rows.filter((r) => r.c.is_active);
   const totalBalance = active.reduce((a, r) => a.plus(r.b?.balance ?? 0), new D(0));
@@ -41,6 +44,15 @@ export default async function AdminHome() {
         asOf={formatDateTime(new Date(), tz)}
         actions={viewer.role === "admin" ? <Link href="/admin/new" className={buttonCls}>Add client</Link> : undefined}
       />
+
+      {viewer.role === "admin" && rows.some((r) => r.unpaid) && (
+        <p className="mb-6 flex flex-wrap items-center justify-between gap-2 border border-amber-700/40 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span>
+            Interest is payable to {rows.filter((r) => r.unpaid).length} {rows.filter((r) => r.unpaid).length === 1 ? "client" : "clients"} for finished months.
+          </span>
+          <Link href="/admin/dashboard" className="font-medium underline underline-offset-4">See the dashboard</Link>
+        </p>
+      )}
 
       <StatGrid className="mb-8 sm:grid-cols-3">
         <Stat emphasis label="Total capital, active (USD)" value={formatAmount(totalBalance)} />

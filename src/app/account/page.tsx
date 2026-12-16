@@ -1,17 +1,18 @@
 import { Card, PageHeader, Shell, Stat, StatGrid } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import { requireClient } from "@/lib/viewer";
-import { getRateBasis, getTimezone } from "@/lib/settings";
+import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
-import { interestSchedule } from "@/lib/interest";
+import { interestSchedule, returnToDate } from "@/lib/interest";
+import { ReturnPanel } from "@/components/return-panel";
 import { InterestTable } from "@/components/interest-table";
 import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
 import { formatAmount, formatRate } from "@/lib/money";
 
 export default async function AccountPage() {
   const viewer = await requireClient();
-  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
+  const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
   const sb = await createClient();
   const clientId = viewer.clientId!;
   const [client, balance, ledger, rates] = await Promise.all([
@@ -19,7 +20,8 @@ export default async function AccountPage() {
   ]);
   const today = todayIn(tz);
   const currentRate = rateOn(rates, today);
-  const schedule = interestSchedule(ledger, rates, today);
+  const schedule = interestSchedule(ledger, rates, today, dayCount);
+  const earned = returnToDate(ledger, rates, today, dayCount);
   const thisMonth = schedule.find((m) => m.partial);
   const asOf = formatDateTime(new Date(), tz);
   const cur = balance?.currency ?? null;
@@ -48,8 +50,10 @@ export default async function AccountPage() {
           sub={thisMonth ? `To ${formatDate(today)}; paid after the month ends` : undefined} />
       </StatGrid>
 
+      <ReturnPanel r={earned} currency={cur ?? "USD"} today={today} dayCount={dayCount} own />
+
       <Card title="Interest by month" className="mt-8">
-        <InterestTable schedule={schedule} currency={cur ?? "USD"} today={today} />
+        <InterestTable dayCount={dayCount} schedule={schedule} currency={cur ?? "USD"} today={today} />
       </Card>
 
       <Card title="Transactions" className="mt-8">

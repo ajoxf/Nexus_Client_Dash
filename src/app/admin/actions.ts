@@ -226,3 +226,18 @@ export async function setRateBasis(_: FormState, fd: FormData): Promise<FormStat
   revalidatePath("/", "layout");
   return { ok: basis === "annual" ? "Rates are now shown and entered per annum." : "Rates are now shown and entered per month." };
 }
+
+export async function setDayCount(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const dayCount = str(fd, "day_count");
+  if (dayCount !== "actual_365" && dayCount !== "month") return { error: "Choose how days are counted." };
+  const sb = await createClient();
+  const { error } = await sb.from("app_settings").update({ day_count: dayCount }).eq("id", true);
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/", "layout");
+  return {
+    ok: dayCount === "actual_365"
+      ? "Interest is now counted on actual days ÷ 365, for every month."
+      : "Interest is now counted as the monthly rate ÷ days in the month, for every month.",
+  };
+}

@@ -70,3 +70,9 @@ export function parseAmount(input: string): string | null {
   const d = new D(s);
   return d.gt(0) ? d.toFixed(2) : null;
 }
+
+/** A fraction as a percentage with 2 decimals ("12.00%"), or "—" when it cannot be computed. */
+export function formatPercent(fraction: Dec | null | undefined, suffix = ""): string {
+  if (fraction === null || fraction === undefined) return EMPTY;
+  return `${fraction.times(100).toFixed(2, D.ROUND_HALF_UP)}%${suffix ? ` ${suffix}` : ""}`;
+}

@@ -1,14 +1,14 @@
 import { Card, PageHeader, Shell, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { requireAdmin } from "@/lib/viewer";
-import { getRateBasis, getTimezone } from "@/lib/settings";
+import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { formatDateTime, todayIn, formatDate, tzOffset } from "@/lib/dates";
-import { setRateBasis, setTimezone } from "../actions";
+import { setDayCount, setRateBasis, setTimezone } from "../actions";
 import { roleLabel, staffNav } from "../nav";
 
 export default async function SettingsPage() {
   const viewer = await requireAdmin();
-  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
+  const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
   const zones = Intl.supportedValuesOf("timeZone");
   const now = new Date();
   return (
@@ -46,6 +46,25 @@ export default async function SettingsPage() {
             </select>
           </div>
           <div><SubmitButton>Save</SubmitButton></div>
+        </ActionForm>
+      </Card>
+
+      <Card title="Interest day count" className="mt-8 max-w-xl">
+        <p className="mb-4 text-sm text-slate-600">
+          How each day&apos;s interest is worked out. <strong>Actual days ÷ 365</strong>: balance × annual rate ÷ 365 for
+          every day, so a 31-day month earns a little more than a 30-day month and February less. <strong>Monthly rate ÷
+          days in the month</strong>: every full month earns exactly the monthly rate. Changing this recalculates every
+          month, past months included, for staff and clients.
+        </p>
+        <ActionForm action={setDayCount} confirmText="Recalculate interest for every month and every client?" className="flex flex-col gap-3">
+          <div>
+            <label htmlFor="day_count" className={labelCls}>Count interest by</label>
+            <select id="day_count" name="day_count" defaultValue={dayCount} className={inputCls}>
+              <option value="actual_365">Actual days ÷ 365 (12% p.a. on 100,000 for 30 days = 986.30)</option>
+              <option value="month">Monthly rate ÷ days in the month (any full month = 1,000.00)</option>
+            </select>
+          </div>
+          <div><SubmitButton>Save day count</SubmitButton></div>
         </ActionForm>
       </Card>
     </Shell>

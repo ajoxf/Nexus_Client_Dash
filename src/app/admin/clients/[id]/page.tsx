@@ -6,11 +6,12 @@ import { InterestTable } from "@/components/interest-table";
 import { DateInput } from "@/components/date-input";
 import { LoginRow } from "@/components/login-panel";
 import { requireStaff } from "@/lib/viewer";
-import { getRateBasis, getTimezone } from "@/lib/settings";
+import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
 import { getLogins } from "@/lib/logins";
-import { interestSchedule } from "@/lib/interest";
+import { interestSchedule, returnToDate } from "@/lib/interest";
+import { ReturnPanel } from "@/components/return-panel";
 import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
 import { RATE_SUFFIX, formatAmount, formatRate } from "@/lib/money";
 import { addEntry, inviteClientLogin, reverseEntry, setClientActive, setRate } from "../../actions";
@@ -20,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireStaff();
-  const [tz, basis] = await Promise.all([getTimezone(), getRateBasis()]);
+  const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const sb = await createClient();
@@ -30,7 +31,8 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
   const isAdmin = viewer.role === "admin";
   const logins = isAdmin ? await getLogins({ clientId: id }) : [];
   const today = todayIn(tz);
-  const schedule = interestSchedule(ledger, rates, today);
+  const schedule = interestSchedule(ledger, rates, today, dayCount);
+  const earned = returnToDate(ledger, rates, today, dayCount);
   const cur = balance?.currency ?? "USD";
 
   return (
@@ -124,8 +126,10 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
         </Card>
       </div>
 
+      <ReturnPanel r={earned} currency={cur} today={today} dayCount={dayCount} own={false} />
+
       <Card title="Interest due" className="mt-8">
-        <InterestTable schedule={schedule} currency={cur} today={today} />
+        <InterestTable dayCount={dayCount} schedule={schedule} currency={cur} today={today} />
         <p className="mt-1 text-xs text-slate-500">The client sees this same table on their page.</p>
       </Card>
 
