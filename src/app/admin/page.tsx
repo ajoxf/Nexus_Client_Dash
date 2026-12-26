@@ -3,7 +3,7 @@ import { Card, MoneyTh, PageHeader, Shell, Stat, StatGrid, buttonCls } from "@/c
 import { requireStaff } from "@/lib/viewer";
 import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
-import { listAllLedger, listAllRates, listBalances, listClients, rateOn } from "@/lib/data";
+import { listAllLedger, listAllRates, listBalances, listClients, listPendingRequests, rateOn } from "@/lib/data";
 import { interestSchedule } from "@/lib/interest";
 import { formatDate, formatMonth, todayIn } from "@/lib/dates";
 import { D, formatAmount, formatRate } from "@/lib/money";
@@ -13,7 +13,10 @@ export default async function AdminHome() {
   const viewer = await requireStaff();
   const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
   const sb = await createClient();
-  const [clients, balances, ledger, rates] = await Promise.all([listClients(sb), listBalances(sb), listAllLedger(sb), listAllRates(sb)]);
+  const [clients, balances, ledger, rates, pending] = await Promise.all([
+    listClients(sb), listBalances(sb), listAllLedger(sb), listAllRates(sb), listPendingRequests(sb),
+  ]);
+  const pendingClients = [...new Set(pending.map((r) => r.client_id))];
   const today = todayIn(tz);
   const thisMonth = today.slice(0, 7);
   const lastMonth = (() => {
@@ -47,6 +50,18 @@ export default async function AdminHome() {
         asOf={formatDate(todayIn(tz))}
         actions={viewer.role === "admin" ? <Link href="/admin/new" className={buttonCls}>Add client</Link> : undefined}
       />
+
+      {pending.length > 0 && (
+        <p className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-indigo-700/40 bg-indigo-50/60 px-4 py-3 text-sm text-indigo-900">
+          <span>
+            {pending.length} {pending.length === 1 ? "request" : "requests"} from {pendingClients.length} {pendingClients.length === 1 ? "client" : "clients"} awaiting
+            {viewer.role === "admin" ? " your approval." : " the admin's approval."}
+          </span>
+          <Link href={viewer.role === "admin" ? "/admin/dashboard" : `/admin/clients/${pendingClients[0]}#requests`} className="font-medium underline underline-offset-4">
+            {viewer.role === "admin" ? "See the dashboard" : "See the first one"}
+          </Link>
+        </p>
+      )}
 
       {viewer.role === "admin" && rows.some((r) => r.unpaid) && (
         <p className="mb-6 flex flex-wrap items-center justify-between gap-2 border border-amber-700/40 bg-amber-50 px-4 py-3 text-sm text-amber-800">

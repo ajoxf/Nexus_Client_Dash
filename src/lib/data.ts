@@ -100,3 +100,23 @@ export function rateOn<R extends RateRow>(rates: R[], day: string): R | null {
   // Before the first rate's date, the first rate applies (as in interest.ts).
   return r ?? [...rates].sort((a, b) => (a.effective_from < b.effective_from ? -1 : 1))[0] ?? null;
 }
+
+export type RequestKind = "deposit" | "withdrawal" | "interest_payout";
+export type RequestStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type RequestRow = {
+  id: string; client_id: string; kind: RequestKind; amount: string; currency: string; note: string | null;
+  status: RequestStatus; created_at: string; decided_at: string | null; decision_note: string | null; ledger_entry_id: string | null;
+};
+const REQUEST_COLS = "id, client_id, kind, amount::text, currency, note, status, created_at, decided_at, decision_note, ledger_entry_id";
+
+/** A client's requests, newest first (row-level security limits a client to their own). */
+export async function getRequests(sb: SB, clientId: string): Promise<RequestRow[]> {
+  const rows = check(await sb.from("requests").select(REQUEST_COLS).eq("client_id", clientId).order("created_at", { ascending: false })) as RequestRow[];
+  return assertMoneyText(rows, ["amount"]);
+}
+
+/** Every open request, oldest first (staff). */
+export async function listPendingRequests(sb: SB): Promise<RequestRow[]> {
+  const rows = check(await sb.from("requests").select(REQUEST_COLS).eq("status", "pending").order("created_at", { ascending: true })) as RequestRow[];
+  return assertMoneyText(rows, ["amount"]);
+}

@@ -3,7 +3,8 @@ import { LedgerTable } from "@/components/ledger-table";
 import { requireClient } from "@/lib/viewer";
 import { getDayCount, getRateBasis, getShowRateToClients, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
-import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
+import { getBalance, getClient, getLedger, getRates, getRequests, rateOn } from "@/lib/data";
+import { NewRequestForm, RequestList } from "@/components/requests";
 import { interestSchedule } from "@/lib/interest";
 import { D, formatRate } from "@/lib/money";
 import { monthlyReturns, returnToDate } from "@/lib/returns";
@@ -18,7 +19,9 @@ export default async function AccountPage() {
   const [tz, dayCount, showRateDefault, basis] = await Promise.all([getTimezone(), getDayCount(), getShowRateToClients(), getRateBasis()]);
   const sb = await createClient();
   const clientId = viewer.clientId!;
-  const [client, balance, ledger, rates] = await Promise.all([getClient(sb, clientId), getBalance(sb, clientId), getLedger(sb, clientId), getRates(sb, clientId)]);
+  const [client, balance, ledger, rates, requests] = await Promise.all([
+    getClient(sb, clientId), getBalance(sb, clientId), getLedger(sb, clientId), getRates(sb, clientId), getRequests(sb, clientId),
+  ]);
   const today = todayIn(tz);
   // The admin's choice for this client; if none, the default in Settings.
   const showRate = client?.show_rate ?? showRateDefault;
@@ -62,6 +65,17 @@ export default async function AccountPage() {
       </StatGrid>
 
       <ReturnPanel r={toDate} currency={cur} own />
+
+      <div id="requests">
+        <Card title="Make a request" className="mt-8">
+          <NewRequestForm currency={cur} />
+        </Card>
+        {requests.length > 0 && (
+          <Card title="Your requests" className="mt-8">
+            <RequestList requests={requests} tz={tz} clientView />
+          </Card>
+        )}
+      </div>
 
       <Card title="Returns by month" className="mt-8">
         <ReturnsTable months={months} accrued={accrued} currency={cur} today={today} rate={showRate ? { dayCount, basis } : undefined} />

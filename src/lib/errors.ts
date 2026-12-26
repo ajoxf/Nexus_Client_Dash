@@ -18,6 +18,11 @@ export function friendlyDbError(message: string | undefined | null): string {
   if (/payout_has_month|month_is_first_day/.test(m)) return "Choose the month this interest payout is for.";
   if (/annual_rate/.test(m)) return "The annual rate must be between 0% and 120%.";
   if (/monthly_rate/.test(m)) return "The monthly rate must be between 0% and 10%.";
+  if (/already decided/.test(m)) return "This request was already approved, rejected or cancelled.";
+  if (/too many open requests/.test(m)) return "You have 10 open requests. Wait for some to be decided, or cancel one.";
+  if (/give a reason/.test(m)) return "Give the client a reason.";
+  if (/unknown request/.test(m)) return "Unknown request.";
+  if (/only the admin can approve/.test(m)) return "Only the admin can approve or reject a request.";
   if (/row-level security|permission denied/.test(m)) return "You do not have permission to do that.";
   return "Something went wrong. Nothing was saved. Please try again.";
 }

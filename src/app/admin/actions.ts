@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { requireAdmin, requireStaff } from "@/lib/viewer";
+import { requireAdmin, requireClient, requireStaff } from "@/lib/viewer";
 import { friendlyDbError } from "@/lib/errors";
 import { parseAmount, parseRatePercent, type RateBasis } from "@/lib/money";
 import { isValidTimezone, todayIn } from "@/lib/dates";
@@ -406,4 +406,79 @@ export async function deleteClient(_: FormState, fd: FormData): Promise<FormStat
   }
   revalidatePath("/admin", "layout");
   redirect("/admin?deleted=1");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Client requests: the client asks (deposit, withdrawal, interest payout) or cancels their own pending request;
+// the ADMIN approves (the database records the ledger entry at the same time) or rejects with a reason.
+// ---------------------------------------------------------------------------------------------
+
+const REQUEST_KINDS = ["deposit", "withdrawal", "interest_payout"];
+
+export async function createRequest(_: FormState, fd: FormData): Promise<FormState> {
+  const viewer = await requireClient();
+  const kind = str(fd, "kind");
+  const amount = parseAmount(str(fd, "amount"));
+  const note = str(fd, "note");
+  if (!REQUEST_KINDS.includes(kind)) return { error: "Choose what you are asking for." };
+  if (!amount) return { error: "Enter an amount greater than zero, with at most 2 decimals." };
+  if (note.length > 500) return { error: "Keep the note under 500 characters." };
+  const sb = await createClient();
+  const { error } = await sb.from("requests").insert({ client_id: viewer.clientId, kind, amount, note: note || null });
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/account");
+  return { ok: "Request sent. You will see here when it is approved or rejected." };
+}
+
+export async function cancelRequest(_: FormState, fd: FormData): Promise<FormState> {
+  await requireClient();
+  const requestId = str(fd, "request_id");
+  if (!UUID.test(requestId)) return { error: "Unknown request." };
+  const sb = await createClient();
+  const { error } = await sb.rpc("cancel_request", { request_id: requestId });
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/account");
+  return { ok: "Request cancelled." };
+}
+
+export async function approveRequest(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const requestId = str(fd, "request_id");
+  const clientId = str(fd, "client_id");
+  const amount = parseAmount(str(fd, "amount"));
+  const valueDate = str(fd, "value_date");
+  const month = str(fd, "interest_month");
+  const description = str(fd, "description");
+  const kind = str(fd, "kind");
+  if (!UUID.test(requestId) || !UUID.test(clientId)) return { error: "Unknown request." };
+  if (!amount) return { error: "Enter an amount greater than zero, with at most 2 decimals." };
+  if (!ISO_DATE.test(valueDate)) return { error: "Choose the value date." };
+  if (valueDate > todayIn(await getTimezone())) return { error: "The value date cannot be in the future." };
+  if (kind === "interest_payout" && !/^\d{4}-\d{2}$/.test(month)) return { error: "Choose the month this interest payout is for." };
+  if (description.length > 500) return { error: "Keep the note under 500 characters." };
+  const sb = await createClient();
+  const { error } = await sb.rpc("approve_request", {
+    request_id: requestId,
+    entry_amount: amount,
+    entry_value_date: valueDate,
+    entry_interest_month: kind === "interest_payout" ? `${month}-01` : null,
+    entry_description: description,
+  });
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/clients/${clientId}?request=approved`);
+}
+
+export async function rejectRequest(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const requestId = str(fd, "request_id");
+  const clientId = str(fd, "client_id");
+  const reason = str(fd, "reason");
+  if (!UUID.test(requestId) || !UUID.test(clientId)) return { error: "Unknown request." };
+  if (!reason || reason.length > 500) return { error: "Give the client a reason (up to 500 characters)." };
+  const sb = await createClient();
+  const { error } = await sb.rpc("reject_request", { request_id: requestId, reason });
+  if (error) return { error: friendlyDbError(error.message) };
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/clients/${clientId}?request=rejected`);
 }

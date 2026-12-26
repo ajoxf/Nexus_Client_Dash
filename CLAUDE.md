@@ -56,6 +56,15 @@ Staff (admin, accountant) enter those movements by hand. No trading data of any 
   amount), and the new entry. Clients see only entries that count, with no trace of edits: an
   edited entry shows as its corrected version only; cancelled entries and corrections are left out (owner's
   decision, 16 Dec 2026).
+- **Client requests** (owner's request, 26 Dec 2026; `public.requests`): a client asks for a deposit, a withdrawal or an
+  interest payout (amount + optional note) on their page, and sees each request's status (awaiting approval / approved /
+  rejected with the reason / cancelled). A request moves no money and changes no balance. **Only the admin** approves
+  (`approve_request`: records the ledger entry with the amount and value date actually received or paid, in the same
+  transaction) or rejects (`reject_request`, reason required, shown to the client). The client may cancel their own
+  pending request (`cancel_request`). Pending requests show on the admin dashboard, the Clients list (staff) and the
+  client's staff page; accountants see them but cannot decide. Clients insert only their own, pending, limited columns
+  (RLS + column grants); every status change goes through those functions. At most 10 open requests per client;
+  closing an account cancels its open requests.
 - **Fund dashboard** (`/admin/dashboard`, admin only, admin's landing page): AUM, flows, interest due/paid/payable,
   weighted rate, alerts for interest payable on finished months. Logic in `src/lib/portfolio.ts`. A total with any
   unmeasured part is "—", never a partial sum.

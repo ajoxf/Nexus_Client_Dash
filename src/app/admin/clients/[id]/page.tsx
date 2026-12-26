@@ -13,7 +13,8 @@ import { ReturnPanel, ReturnsTable } from "@/components/return-panel";
 import { requireStaff } from "@/lib/viewer";
 import { getDayCount, getRateBasis, getShowRateToClients, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
-import { getBalance, getClient, getLedger, getRates, rateOn } from "@/lib/data";
+import { getBalance, getClient, getLedger, getRates, getRequests, rateOn } from "@/lib/data";
+import { PendingRequest, RequestList } from "@/components/requests";
 import { getLogins } from "@/lib/logins";
 import { annualRateOf, interestSchedule, monthlyRateOf } from "@/lib/interest";
 import { monthlyReturns, returnToDate } from "@/lib/returns";
@@ -24,6 +25,12 @@ import {
 } from "../../actions";
 import { roleLabel, staffNav } from "../../nav";
 
+/** "2026-12-26" -> "2026-11" (the month before). */
+function lastMonthOf(day: string): string {
+  const y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7));
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A stored rate as a percentage on the chosen basis, for pre-filling the edit form (e.g. "12"). */
@@ -33,17 +40,19 @@ function ratePercent(r: { monthly_rate: string | null; annual_rate?: string | nu
 }
 
 export default async function ClientDetail({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ edited?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ edited?: string; request?: string }>;
 }) {
   const viewer = await requireStaff();
   const [tz, basis, dayCount, showRateDefault] = await Promise.all([getTimezone(), getRateBasis(), getDayCount(), getShowRateToClients()]);
   const { id } = await params;
-  const { edited } = await searchParams;
+  const { edited, request } = await searchParams;
   if (!UUID.test(id)) notFound();
   const sb = await createClient();
   const client = await getClient(sb, id);
   if (!client) notFound();
-  const [balance, ledger, rates] = await Promise.all([getBalance(sb, id), getLedger(sb, id), getRates(sb, id)]);
+  const [balance, ledger, rates, requests] = await Promise.all([getBalance(sb, id), getLedger(sb, id), getRates(sb, id), getRequests(sb, id)]);
+  const pending = requests.filter((r) => r.status === "pending").reverse(); // oldest first
+  const decided = requests.filter((r) => r.status !== "pending");
   const isAdmin = viewer.role === "admin";
   const closed = !!client.closed_at;
   const logins = isAdmin && !closed ? await getLogins({ clientId: id }) : [];
@@ -74,6 +83,12 @@ export default async function ClientDetail({ params, searchParams }: {
       {edited && <p role="status" className="mb-6 border-l-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
         Entry changed. The old entry was cancelled with a correction and the new one added; both show below.
       </p>}
+      {request === "approved" && <p role="status" className="mb-6 border-l-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        Request approved. The entry is recorded in Entries below, and the client sees it in their transactions.
+      </p>}
+      {request === "rejected" && <p role="status" className="mb-6 border-l-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        Request rejected. The client sees it in their requests, with your reason.
+      </p>}
       {closed && <p className="mb-6 border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700">
         This account was closed on {formatDate(client.closed_at!.slice(0, 10))}. Its login was removed and its history is kept, read-only.
         It is left out of the client list and the fund totals.
@@ -86,6 +101,19 @@ export default async function ClientDetail({ params, searchParams }: {
         <Stat label={`Total withdrawn (${cur})`} value={formatAmount(balance?.capital_out_total)} />
         <Stat label={`Interest paid (${cur})`} value={formatAmount(balance?.interest_paid_total)} sub="Total to date" />
       </StatGrid>
+
+      {pending.length > 0 && (
+        <section id="requests" aria-label="Requests awaiting approval" className="mt-8 border border-amber-700/40 bg-white">
+          <h2 className="label border-b border-amber-700/20 bg-amber-50 px-5 py-3 text-amber-800">
+            Requests awaiting approval · {pending.length}
+          </h2>
+          <ul className="divide-y divide-slate-100 px-5 py-4">
+            {pending.map((r) => (
+              <PendingRequest key={r.id} r={r} tz={tz} today={today} lastMonth={lastMonthOf(today)} isAdmin={isAdmin} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!closed && (
         <div className="mt-8 grid gap-6 lg:grid-cols-5">
@@ -195,6 +223,12 @@ export default async function ClientDetail({ params, searchParams }: {
           }
         />
       </Card>
+
+      {decided.length > 0 && (
+        <Card title="Past requests" className="mt-8">
+          <RequestList requests={decided} tz={tz} />
+        </Card>
+      )}
 
       <Card title="Statement" className="mt-8">
         <form method="get" action="/statement/pdf" className="grid gap-4 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-start">

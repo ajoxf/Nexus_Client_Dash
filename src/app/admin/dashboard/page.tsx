@@ -4,9 +4,10 @@ import { MonthChart, type ChartMonth } from "@/components/month-chart";
 import { requireAdmin } from "@/lib/viewer";
 import { getDayCount, getRateBasis, getTimezone } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
-import { listAllLedger, listAllRates, listClients } from "@/lib/data";
+import { listAllLedger, listAllRates, listClients, listPendingRequests } from "@/lib/data";
+import { REQUEST_LABEL } from "@/components/requests";
 import { fundSummary } from "@/lib/portfolio";
-import { formatDate, formatMonth, todayIn } from "@/lib/dates";
+import { formatDate, formatDateTime, formatMonth, todayIn } from "@/lib/dates";
 import { D, RATE_SUFFIX, formatAmount, formatPercent, sharedCurrency, type Dec } from "@/lib/money";
 import { roleLabel, staffNav } from "../nav";
 
@@ -27,7 +28,8 @@ export default async function Dashboard() {
   const viewer = await requireAdmin();
   const [tz, basis, dayCount] = await Promise.all([getTimezone(), getRateBasis(), getDayCount()]);
   const sb = await createClient();
-  const [clients, ledger, rates] = await Promise.all([listClients(sb), listAllLedger(sb), listAllRates(sb)]);
+  const [clients, ledger, rates, pending] = await Promise.all([listClients(sb), listAllLedger(sb), listAllRates(sb), listPendingRequests(sb)]);
+  const clientName = new Map(clients.map((c) => [c.id, c.display_name]));
   const today = todayIn(tz);
   const currency = sharedCurrency(clients.map((c) => c.currency));
 
@@ -58,6 +60,33 @@ export default async function Dashboard() {
         <p className="mb-6 border border-red-700/30 bg-red-50 px-4 py-3 text-sm text-red-700">
           Clients hold different currencies. Fund totals are not added across currencies, so they show “—”.
         </p>
+      )}
+
+      {/* Requests from clients, waiting for the admin to approve or reject. */}
+      {pending.length > 0 && (
+        <section aria-label="Requests awaiting approval" className="mb-8 border border-indigo-700/40 bg-indigo-50/60">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-indigo-700/20 px-5 py-3">
+            <h2 className="label text-indigo-900">Requests awaiting approval · {pending.length}</h2>
+            <span className="text-xs text-indigo-900/80">Oldest first</span>
+          </div>
+          <ul className="divide-y divide-indigo-700/15">
+            {pending.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-2.5 text-sm">
+                <Link href={`/admin/clients/${r.client_id}#requests`} className="min-w-40 font-medium text-indigo-800 underline-offset-4 hover:underline">
+                  {clientName.get(r.client_id) ?? "Client"}
+                </Link>
+                <span className="flex-1 text-slate-600">
+                  {REQUEST_LABEL[r.kind]} · requested {formatDateTime(r.created_at, tz)}
+                </span>
+                <span className="num font-semibold text-indigo-900">{r.currency} {formatAmount(r.amount)}</span>
+                <Link href={`/admin/clients/${r.client_id}#requests`} className="text-xs text-indigo-700 underline">Review</Link>
+              </li>
+            ))}
+          </ul>
+          <p className="px-5 pb-3 pt-1 text-xs text-indigo-900/70">
+            Approve once the money has arrived or been sent: approving records the entry in the ledger. Rejecting asks for a reason the client sees.
+          </p>
+        </section>
       )}
 
       {/* Alerts: interest payable for finished months. */}
